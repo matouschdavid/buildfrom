@@ -1,5 +1,5 @@
 // On a pull request: if it changes a file the npm package ships, package.json must carry a higher
-// version than the base branch, so the next release publishes it. README.md alone doesn't count: a docs
+// version than the base branch, so the next release (publish.yml) publishes it. README.md alone doesn't count: a docs
 // change reaches npm with the next release. Usage: node check-version.mjs <base ref>
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";

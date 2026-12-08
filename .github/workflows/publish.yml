@@ -1,0 +1,45 @@
+# Started by hand on main ("Run workflow" on the Actions tab, or gh workflow run publish.yml):
+# runs the tests, publishes the version in package.json if npm doesn't have it yet, and tags it.
+# npm trusted publishing: no token; the package's npm settings name this repo and this file.
+name: Publish to npm
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/test.yml
+
+  publish:
+    needs: tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Is this version on npm yet?
+        id: npm
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if npm view "buildfrom@$version" version >/dev/null 2>&1; then
+            echo "buildfrom $version is already on npm: nothing to publish."
+            echo "publish=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.npm.outputs.publish == 'yes'
+        run: npm publish
+      - if: steps.npm.outputs.publish == 'yes'
+        run: |
+          git tag "v${{ steps.npm.outputs.version }}"
+          git push origin "v${{ steps.npm.outputs.version }}"
