@@ -1,0 +1,96 @@
+#!/usr/bin/env node
+// buildfrom: build your own version of someone's software from their idea on ideaHub; share yours.
+import { readFileSync } from "node:fs";
+import { resolve, join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
+import { hubUrl, credentials, HubError } from "../cli/hub.mjs";
+import { state, close } from "../cli/ask.mjs";
+
+const PKG = join(dirname(fileURLToPath(import.meta.url)), "..");
+const HELP = `buildfrom: build your own version of someone's software from their idea on ideaHub.
+
+  buildfrom <author/name>[@version]       answer the idea's questions, start building (also: get)
+  buildfrom distill                       turn this project into an idea, with Claude Code
+  buildfrom publish [idea folder]         publish an idea (signs you in if needed)
+  buildfrom login                         sign this terminal in (no token to copy)
+  buildfrom whoami
+
+For the distill skill:
+  buildfrom check <idea folder>           does the idea follow the format?
+  buildfrom prompt <idea folder>          the prompt a builder's agent gets
+  buildfrom schema <sample.json>          draft a JSON schema for a sample
+  buildfrom format                        print the idea format (FORMAT.md)
+
+Options: --hub <url> (or IDEAHUB_URL; default ${hubUrl()}), --yes (take every default),
+  get: --dir <folder>, --existing, --param key=value, --option key=on|off, --no-start
+  publish: --dry-run, --version x.y.z, --changes "what changed"
+  distill: --no-start`;
+
+const argv = process.argv.slice(2);
+const flags = { params: {}, options: {} };
+const pos = [];
+for (let i = 0; i < argv.length; i++) {
+  const a = argv[i];
+  const val = () => argv[++i];
+  if (a === "--hub") flags.hub = val();
+  else if (a === "--dir") flags.dir = val();
+  else if (a === "--changes") flags.changes = val();
+  else if (a === "--version" && pos.length) flags.version = val();
+  else if (a === "--param") { const [k, ...v] = val().split("="); flags.params[k] = v.join("="); }
+  else if (a === "--option") { const [k, v] = val().split("="); flags.options[k] = /^(on|yes|true|1)$/i.test(v); }
+  else if (a === "--yes" || a === "-y") state.yes = true;
+  else if (a === "--dry-run") flags.dryRun = true;
+  else if (a === "--existing") flags.existing = true;
+  else if (a === "--no-start") flags.start = false;
+  else if (a === "--help" || a === "-h") pos.unshift("help");
+  else if (a === "--version" || a === "-v") pos.unshift("version");
+  else pos.push(a);
+}
+// buildfrom <author/name> is short for buildfrom get <author/name>
+if (/^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*(@\d+\.\d+\.\d+)?$/.test(pos[0] ?? "")) pos.unshift("get");
+const [cmd, ...rest] = pos;
+const hub = hubUrl(flags.hub);
+const fail = (msg, code = 1) => { close(); console.error(msg); process.exit(code); };
+
+try {
+  switch (cmd) {
+    case "get": await (await import("../cli/get.mjs")).get(hub, rest[0], flags); break;
+    case "publish": await (await import("../cli/publish.mjs")).publish(hub, rest[0], flags); break;
+    case "distill": await (await import("../cli/distill.mjs")).distill(flags); break;
+    case "login": await (await import("../cli/login.mjs")).login(hub); break;
+    case "whoami": {
+      const saved = credentials(hub);
+      if (!saved) fail(`Not signed in to ${hub}. Run: buildfrom login`);
+      const me = await (await import("../cli/login.mjs")).signedIn(hub);
+      console.log(`${me.handle} on ${hub}`);
+      break;
+    }
+    case "check": {
+      if (!rest[0]) fail("usage: buildfrom check <idea folder>", 2);
+      const { check } = await import("../tools/idea.mjs");
+      const errors = await check(resolve(rest[0]));
+      if (errors.length) fail(`${errors.length} problem${errors.length === 1 ? "" : "s"}:\n${errors.map((e) => `- ${e}`).join("\n")}`);
+      console.log("ok");
+      break;
+    }
+    case "prompt": {
+      if (!rest[0]) fail("usage: buildfrom prompt <idea folder>", 2);
+      const r = spawnSync(process.execPath, [join(PKG, "compose.mjs"), resolve(rest[0])], { stdio: "inherit" });
+      process.exit(r.status ?? 1);
+    }
+    case "schema": {
+      const r = spawnSync(process.execPath, [join(PKG, "tools", "schema-from-sample.mjs"), ...rest], { stdio: "inherit" });
+      process.exit(r.status ?? 1);
+    }
+    case "format": process.stdout.write(readFileSync(join(PKG, "FORMAT.md"))); break;
+    case "version": console.log(JSON.parse(readFileSync(join(PKG, "package.json"), "utf8")).version); break;
+    case undefined: case "help": console.log(HELP); break;
+    default: fail(`Unknown command: ${cmd}\n\n${HELP}`, 2);
+  }
+  close();
+} catch (e) {
+  if (e instanceof HubError) fail(e.message);
+  close();
+  throw e;
+}

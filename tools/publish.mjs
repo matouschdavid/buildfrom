@@ -1,0 +1,72 @@
+#!/usr/bin/env node
+// Publishes an idea folder to an ideaHub.
+// Usage: IDEAHUB_TOKEN=ih_… node tools/publish.mjs <idea dir> [--hub http://localhost:4280] [--dry-run] [--yes]
+// Runs the format's checks, leaves out distill-notes.md and dotfiles, and stops when text files
+// contain paths from this machine or email addresses (--yes publishes anyway).
+import { readFileSync } from "node:fs";
+import { join, resolve, extname } from "node:path";
+import { homedir } from "node:os";
+import { check, parse, publishedFiles } from "./idea.mjs";
+
+const TEXT = new Set([".md", ".txt", ".json", ".mjs", ".js", ".ts", ".csv", ".yaml", ".yml", ".html", ".svg", ".log", ".sh", ".css", ""]);
+
+// Strings that usually mean something private slipped into an idea.
+export function privacyFindings(dir, files) {
+  const home = homedir();
+  const rules = [
+    [/\/(?:Users|home)\/[A-Za-z0-9._-]+/g, "a path on someone's machine"],
+    [/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "an email address"],
+    [/\b(?:sk-ant-|ghp_|gho_|github_pat_|xox[bp]-|AKIA)[A-Za-z0-9_-]{8,}/g, "something that looks like a secret"],
+  ];
+  const allowed = /(?:@example\.(?:com|org|net)|noreply@|@users\.noreply\.github\.com)/i;
+  const out = [];
+  for (const f of files) {
+    if (!TEXT.has(extname(f).toLowerCase()) || /licen[cs]e|ofl|copying/i.test(f)) continue; // licences name their authors
+    const lines = readFileSync(join(dir, f), "utf8").split("\n");
+    lines.forEach((line, i) => {
+      if (line.includes(home)) out.push(`${f}:${i + 1}: your home folder`);
+      for (const [re, what] of rules) for (const m of line.matchAll(re)) if (!allowed.test(m[0])) out.push(`${f}:${i + 1}: ${what} (${m[0].slice(0, 60)})`);
+    });
+  }
+  return [...new Set(out)];
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const args = process.argv.slice(2);
+  const flag = (n) => args.includes(n);
+  const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
+  const dirArg = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--hub");
+  if (!dirArg) { console.error("usage: node tools/publish.mjs <idea dir> [--hub <url>] [--dry-run] [--yes]"); process.exit(2); }
+  const dir = resolve(dirArg);
+  const hub = (opt("--hub") ?? process.env.IDEAHUB_URL ?? "http://localhost:4280").replace(/\/$/, "");
+
+  const errors = await check(dir);
+  if (errors.length) { console.error("The idea fails its checks:"); for (const e of errors) console.error(`- ${e}`); process.exit(1); }
+  const { meta } = parse(readFileSync(join(dir, "IDEA.md"), "utf8"));
+  const files = publishedFiles(dir);
+  const findings = privacyFindings(dir, files);
+  const bytes = files.reduce((n, f) => n + readFileSync(join(dir, f)).length, 0);
+  console.log(`${meta.id}@${meta.version} (${meta.level}, ${meta.origin}): ${files.length} files, ${(bytes / 1048576).toFixed(1)} MB → ${hub}`);
+  if (findings.length) {
+    console.error(`\nPossibly private, check before publishing (${findings.length}):`);
+    for (const f of findings.slice(0, 40)) console.error(`- ${f}`);
+    if (findings.length > 40) console.error(`- … and ${findings.length - 40} more`);
+    if (!flag("--yes")) { console.error("\nFix them, or publish anyway with --yes."); process.exit(1); }
+  }
+  if (flag("--dry-run")) { for (const f of files) console.log(`  ${f}`); console.log("Dry run: nothing published."); process.exit(0); }
+
+  const token = process.env.IDEAHUB_TOKEN;
+  if (!token) { console.error(`No IDEAHUB_TOKEN. Create one at ${hub}/account.`); process.exit(1); }
+  const res = await fetch(`${hub}/api/publish`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ files: files.map((f) => ({ path: f, data: readFileSync(join(dir, f)).toString("base64") })) }),
+  }).catch((e) => { console.error(`Can't reach ${hub}: ${e.cause?.code ?? e.message}`); process.exit(1); });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    console.error(`Not published (${res.status}): ${data.error ?? res.statusText}`);
+    for (const e of data.errors ?? []) console.error(`- ${e}`);
+    process.exit(1);
+  }
+  console.log(`Published ${data.ref}\n${data.url}`);
+}

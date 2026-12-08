@@ -1,0 +1,212 @@
+---
+name: distill-idea
+description: Turn a project (a running product, a prototype, a spike, or just a plan) into a shareable idea in the idea format: IDEA.md, examples of every surface, sample data and acceptance statements, then verify it by having a fresh agent rebuild it from the idea alone and scoring the rebuild. Works for any kind of software (web apps, CLIs, services, bots, libraries) and any size: small projects whole, big ones as a core plus parts. Use when the user wants to share, publish or "open spec" a project, distill a spike into a starting point for a real implementation, define a project in a standard way, or extract an idea from a codebase.
+---
+
+# Distill an idea from a project
+
+The goal is an idea someone else's agent can build from: their version does what the original
+does, follows the same rules and starts from the same examples, and the idea is honest about how
+much it covers. The format is `FORMAT.md` (idea format v0.5) next to this skill; read it first.
+The tools come with the `buildfrom` package: `npx buildfrom check | prompt | schema | publish`.
+
+Write the idea where the author keeps ideas; if they have no place for them, into `ideas/<name>/`
+in the project. Scripts that make the idea (sample generators) go next to it, in `ideas/tools/`,
+not inside the idea folder.
+
+**Code over docs.** What a project's docs say and what its code does differ exactly where builds
+go wrong: thresholds, orderings, output text, data shapes. Distill behaviour from the code and the
+running software; use docs for intent; ask the author only what code can't tell.
+
+**Nothing is published unless the author asks.** The skill ends with files and a report; step 9
+publishes to an ideaHub only on the author's explicit request.
+
+## 0. Scope, level and origin
+
+Decide with the author, before reading deeply:
+
+- **Origin**: `product`, `prototype`, `spike` (code is throwaway, decisions are the point) or
+  `none` (nothing built: write a sketch, skip to step 6).
+- **Level**: could a fresh agent rebuild the whole project from a description in one sitting
+  (roughly: a few thousand lines, a handful of surfaces)? Then `whole`. If not, `core`: choose
+  the **smallest slice that shows what's essential** and still works on its own. Everything else
+  goes under `## Beyond the core`, in a few lines per part. Large parts that deserve their own
+  rebuildable description become separate part ideas later (`extends:`). If the author only
+  wants to share the thought, `sketch`.
+- **Options** (features a builder may leave out) and **Alternatives** (parked features).
+- **Audience**: public (`CC-BY-4.0`, everything private removed) or a team registry
+  (`proprietary`; internal names may stay if the author says so).
+- Where the idea goes (`<ideas>/<author>/<name>/`) and who the author is.
+- Never change the original. All experiments happen in scratch copies.
+
+For a `core`, everything below applies to the core only.
+
+## 1. Inventory from the code
+
+Write `distill-notes.md` next to the idea (not published) with these lists. Each item points to
+the file and line it came from.
+
+1. **Surfaces.** Every place a user meets the software: pages and screens, CLI commands and their
+   output, API endpoints, messages and notifications it sends, files it writes, scheduled runs.
+   Find them in the code (route tables, command parsers, message templates), not in the README.
+   Give each an id and a kind. Each will need an example (step 5).
+2. **The contract.** Inputs from outside and what each field means; data exchanged between parts
+   (documents, tables, events); commands, flags, endpoints; file formats. Their real shapes come
+   from the code that builds them.
+3. **Rules and numbers.** Every threshold, weight, duration, limit, interval, ordering and
+   priority, with the constant's exact value. Compute sums (a round length, a total) rather than
+   estimating. Prose numbers in the idea come from this list, never from memory.
+4. **Per-install values hidden in code.** Ids, labels, colours, positions, names of the author's
+   setup, brand strings, paths. Each becomes config in the contract or a param, or is declared in
+   Known gaps with a default.
+5. **Text the user sees**, per surface, read from the rendering or printing code.
+6. **Ops.** How it runs, scheduling, hosting, where secrets live, what broke and why (commit
+   messages, comments).
+7. **Shortcuts** (spikes and prototypes): hard-coded data, missing auth, swallowed errors,
+   missing tests, anything that only works on the author's machine.
+
+## 2. Interview the author
+
+One round, with drafts to correct rather than blank questions: the pitch (why it exists, who uses
+it), a one-line "why" for each non-obvious decision, what was tried and dropped, the options and
+their defaults, what should differ in someone else's version, known gaps, and for a spike which
+shortcuts a real implementation must fix.
+
+## 3. Sample data
+
+Skip if the software reads no data. Otherwise the sample makes a build work before any account
+exists and makes acceptance statements checkable.
+
+- Invent **raw inputs** for a fictional organisation or user (API responses, files, records) and
+  run them through **the original's own code** to get every derived value. Never type derived
+  numbers by hand: they contradict their own fields. Put the generator next to the idea
+  (`ideas/tools/make-<name>-sample.mjs`), deterministic, paths relative to itself.
+- Reshape to the idea's contract: neutral ids, nothing the idea doesn't describe.
+- Every state appears at least once: empty, normal, bad, good.
+- Read it like a user: does anything look absurd?
+- JSON: draft a schema with `npx buildfrom schema <sample> > files/sample.schema.json`
+  and tighten it (ranges, optional fields, fields only an option fills). Optionally write
+  `files/sample.check.mjs` (`export default (sample) => [errors]`) recomputing the contract's rules.
+- Timestamps: set `sample-now` to the moment the sample describes.
+- Behaviour over time (polls, state changes): the sample holds the states in order (`steps`).
+- Outside services: the sample holds their responses; the contract lists the calls. In the
+  scratch copy, replace each service with a stub that answers from the sample and logs what the
+  software sent; the same stubs prove the examples.
+
+## 4. Assets
+
+What the build needs and can't download: fonts, icons, prompts, reference files. Copy each into
+`files/assets/` with its licence, only if it may be redistributed. If the original fetches it
+from a CDN, fetch it once (ask the user if the network is blocked).
+
+## 5. Examples, one per surface
+
+From the original running on the sample, in a scratch copy with brand, company and personal
+names replaced (titles, headers, sign-in text, message templates, help text):
+
+| Kind | How to capture |
+|---|---|
+| screen | Screenshot at the product's real size. If headless browsers are blocked, use the browser extension, saved at full scale. For a page taller than the window, resize the window to the page's height or capture each part as its own example; don't stitch captures |
+| command | Run it and save the command plus full output as text (`examples/<id>.txt`); strip ANSI colour unless colour matters, then describe it |
+| endpoint | Request and response as text |
+| message | The message as sent (text), or a screenshot where it's displayed |
+| file / job | The file written, or the log of one run |
+
+**Review every example** before using it: defects of the original (plurals, empty values), text
+that only fits the author's setup, leftover private names. Fix in the scratch copy and capture
+again; list the rest under `### Ignore in the examples` in `## Look`, or in `## Shortcuts`. A
+build copies what it sees.
+
+Frontmatter: `- <id>: <kind> — examples/<file> — <what it shows>`, with `[option: x]` where it
+applies. For `origin: none`, examples are mockups and say so.
+
+## 6. Write IDEA.md
+
+Follow FORMAT.md's frontmatter and the sections the level requires, in order. Write from the
+inventory, not the README:
+
+- **What it does**: surface by surface. Then read the text against each example: everything the
+  text names is in the example, and nothing prominent in the example is missing from the text.
+- **Look** (visual surfaces only): layout, palette, type, motion, and what to ignore.
+- **Contract**: inputs, config (including the per-install values), interfaces field by field, and
+  a table of every rule with its number.
+- **Acceptance**: 15–40 numbered statements, each tagged `[surface: <id>]` or `[test]` (plus
+  `[option: x]`), taken from the sample's values. Prefer statements a reviewer can decide from
+  one example. Cover every surface and rule at least once.
+- **Shortcuts** (spike, prototype): what not to copy, and what a real build does instead.
+- **Running it**: requirements as requirements, the original's stack as hints, the pitfalls.
+- **Beyond the core** (core): the other parts, what each adds, how it uses the core's contract.
+- **Build plan**: stack-neutral, starting with the software working on the sample, checkpoints
+  that compare against the examples, option steps tagged.
+- Read the idea once with every option off: it must still make sense.
+- Public ideas: no company names, people, internal URLs, domains or project names.
+
+```sh
+npx buildfrom check <idea>     # must print ok
+```
+
+## 7. Verify: rebuild and score
+
+Skip for a sketch.
+
+1. **Dry run (cheap).** A fresh agent reads the composed prompt (`npx buildfrom prompt <idea>`),
+   builds nothing, and lists its questions, plan, guesses and the conflicts it sees. Fix them.
+2. **Rebuild.** Start a fresh general-purpose agent in the background with this brief, filled in:
+
+   ```text
+   You are a coding agent building a project from a shared idea. This tests whether the idea
+   alone is enough, so follow it faithfully and report honestly.
+   Inputs, the ONLY things you may read: <composed prompt>, and the files it lists (open every
+   example before building the first surface).
+   Do not read anything else under <parent of the original and the ideas>; looking at the
+   original or an earlier rebuild invalidates the test.
+   Build in <empty trial folder>; write nothing outside it. New project, not an existing codebase.
+   The user's answers (you can't ask): <one line per param, using the sample's values>;
+   options: <the author's choice>; hosting local only; the plan-before-acting step approves
+   nothing outside the folder: no installs, no network, no accounts.
+   Scope: <the whole idea | the core only>, up to the first step that needs real credentials;
+   prove the parts that talk to outside services with invented responses and tests.
+   <How to run it: PORT=<free port> for servers, the command names for CLIs.> Stop servers you start.
+   Keep GUESSES.md: every decision the idea left open (needed / chose / confidence), how you used
+   the examples, and every conflict between parts of the idea.
+   Self-check against ## Acceptance and say which statements you believe pass.
+   Final report under 500 words.
+   ```
+
+3. **Capture the rebuild's surfaces** the same way as step 5, next to the originals.
+4. **Score with a second fresh agent** that didn't build it: give it `## Acceptance`, the
+   rebuild's examples and test output, and the original examples. Ask for pass / fail / can't
+   tell per statement with one line of evidence, a per-surface comparison, and the idea's own
+   defects. Don't score it yourself: you know what the idea meant.
+5. **Fold back.** Each failed statement, low-confidence guess and conflict goes into the idea or
+   is accepted on purpose (Known gaps, Make it yours). Bump the version and repeat into a new
+   trial folder. Stop when acceptance passes and the surfaces match, or after three rounds.
+6. Write `verified: <version>, <date>, <whole|core>, acceptance <passed>/<total>, <rounds>
+   rebuilds` and keep the reports in `rebuilds/`.
+
+Stop the servers you started. A server a subagent started may be hidden from you by the sandbox:
+give the user the port and the command to stop it.
+
+## 8. Report
+
+Tell the author where the idea is, its level and origin, what the core covers and what was left
+beyond it, the example pairs, the acceptance score per round, what was accepted rather than
+fixed, anything private removed, and what still needs their decision. Don't publish yet.
+
+## 9. Publish (only when the author asks)
+
+Publishing puts the idea under the author's name on ideaHub, and a published version never
+changes. Show the file list and the privacy scan first, then let the author publish:
+
+```sh
+npx buildfrom publish <idea> --dry-run   # the files that would go out, the privacy scan; no sign-in
+```
+
+Then tell the author to run `npx buildfrom publish <idea>` in their terminal (or with `!` in
+Claude Code). It signs them in through the browser if needed and asks about the version, optional
+files and anything private-looking. Don't answer its questions for them with `--yes`.
+
+- Fix privacy findings in the idea rather than publishing them anyway, unless the author confirms
+  one is fine (a licence naming its author). `distill-notes.md` is never published.
+- `whole` and `core` ideas need `verified:` (step 7).
+- Never handle the author's token; it lives in their config, written by `buildfrom login`.

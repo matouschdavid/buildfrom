@@ -1,0 +1,195 @@
+// Reading and checking an idea folder (format v0.5). Shared by check-idea.mjs and compose.mjs. Node built-ins only.
+import { readFileSync, existsSync, statSync, readdirSync } from "node:fs";
+import { join, relative, resolve, isAbsolute } from "node:path";
+import { pathToFileURL } from "node:url";
+
+export const LEVELS = ["sketch", "whole", "core"];
+export const ORIGINS = ["none", "spike", "prototype", "product"];
+
+// Sections in order, with the levels that require them. "spike" means required when origin is spike.
+export const SECTIONS = [
+  ["Pitch", LEVELS],
+  ["What it does", LEVELS],
+  ["Look", []],
+  ["Contract", ["whole", "core"]],
+  ["Acceptance", ["whole", "core"]],
+  ["Decisions", LEVELS],
+  ["Alternatives", []],
+  ["Shortcuts", ["spike"]],
+  ["Running it", ["whole", "core"]],
+  ["Make it yours", []],
+  ["Known gaps", []],
+  ["Beyond the core", ["core"]],
+  ["Build plan", ["whole", "core"]],
+];
+const NAMES = SECTIONS.map(([n]) => n);
+const REQUIRED_META = ["spec", "id", "version", "title", "summary", "author", "license", "level", "origin"];
+
+export function requiredSections(meta) {
+  return SECTIONS.filter(([, need]) => need.includes(meta.level) || (need.includes("spike") && meta.origin === "spike" && meta.level !== "sketch")).map(([n]) => n);
+}
+
+// The format's YAML subset: `key: value`, `key: [a, b]`, and indented `- item` / `- key: value` lists.
+export function parse(md) {
+  const m = md.match(/^---\n([\s\S]*?)\n---\n?/);
+  if (!m) throw new Error("no frontmatter");
+  const meta = {};
+  let list = null;
+  for (const raw of m[1].split("\n")) {
+    const line = raw.replace(/\s+#.*$/, "");
+    if (!line.trim()) continue;
+    const item = line.match(/^\s+-\s+(.*)$/);
+    if (item && list) {
+      const kv = item[1].match(/^([\w./-]+):\s+(.*)$/);
+      list.push(kv ? { key: kv[1], value: kv[2] } : { key: item[1], value: "" });
+      continue;
+    }
+    const kv = line.match(/^([\w-]+):\s*(.*)$/);
+    if (!kv) throw new Error(`can't read frontmatter line: ${raw}`);
+    const [, key, value] = kv;
+    if (value === "") { meta[key] = list = []; continue; }
+    list = null;
+    meta[key] = value.startsWith("[") ? value.slice(1, -1).split(",").map((s) => s.trim()).filter(Boolean) : value;
+  }
+  return { meta, body: md.slice(m[0].length).trim() };
+}
+
+// A surface line: "<id>: <kind> — <example file> — <what it shows> [option: x]".
+export function surfaceOf(entry) {
+  const m = entry.value.match(/^([\w-]+)\s+—\s+(\S+)\s+—\s+(.*?)(?:\s+\[option:\s*([\w-]+)\])?$/);
+  return m ? { id: entry.key, kind: m[1], file: m[2], caption: m[3], option: m[4] ?? null } : { id: entry.key, kind: null, file: null, caption: entry.value, option: null };
+}
+
+// A small JSON Schema subset: type, properties, required, additionalProperties, items, enum, minimum, maximum,
+// minItems, maxItems, pattern, anyOf. Enough to pin a sample's shape without a dependency.
+export function validate(schema, value, path = "$", errors = []) {
+  if (schema.anyOf) {
+    const ok = schema.anyOf.some((s) => validate(s, value, path, []).length === 0);
+    if (!ok) errors.push(`${path}: matches none of anyOf`);
+    return errors;
+  }
+  const t = Array.isArray(value) ? "array" : value === null ? "null" : Number.isInteger(value) ? "integer" : typeof value;
+  if (schema.type) {
+    const types = [].concat(schema.type);
+    const fits = types.includes(t) || (t === "integer" && types.includes("number"));
+    if (!fits) { errors.push(`${path}: expected ${types.join("|")}, got ${t}`); return errors; }
+  }
+  if (schema.enum && !schema.enum.includes(value)) errors.push(`${path}: ${JSON.stringify(value)} not in ${JSON.stringify(schema.enum)}`);
+  if (typeof value === "number") {
+    if (schema.minimum != null && value < schema.minimum) errors.push(`${path}: ${value} < ${schema.minimum}`);
+    if (schema.maximum != null && value > schema.maximum) errors.push(`${path}: ${value} > ${schema.maximum}`);
+  }
+  if (typeof value === "string" && schema.pattern && !new RegExp(schema.pattern).test(value)) errors.push(`${path}: doesn't match ${schema.pattern}`);
+  if (Array.isArray(value)) {
+    if (schema.minItems != null && value.length < schema.minItems) errors.push(`${path}: fewer than ${schema.minItems} items`);
+    if (schema.maxItems != null && value.length > schema.maxItems) errors.push(`${path}: more than ${schema.maxItems} items`);
+    if (schema.items) value.forEach((v, i) => validate(schema.items, v, `${path}[${i}]`, errors));
+  }
+  if (t === "object") {
+    for (const k of schema.required ?? []) if (!(k in value)) errors.push(`${path}: missing ${k}`);
+    for (const [k, v] of Object.entries(value)) {
+      if (schema.properties?.[k]) validate(schema.properties[k], v, `${path}.${k}`, errors);
+      else if (schema.additionalProperties === false) errors.push(`${path}: unexpected field ${k}`);
+      else if (typeof schema.additionalProperties === "object") validate(schema.additionalProperties, v, `${path}.${k}`, errors);
+    }
+  }
+  return errors;
+}
+
+// Files an idea publishes, as sorted paths relative to dir with "/": everything except dotfiles
+// and distill-notes.md (the distiller's private working notes). Rebuild reports are included.
+export const PRIVATE_FILES = ["distill-notes.md"];
+export function publishedFiles(dir) {
+  const walk = (rel) => readdirSync(join(dir, rel)).flatMap((n) => {
+    const r = rel ? `${rel}/${n}` : n;
+    if (n.startsWith(".") || PRIVATE_FILES.includes(r)) return [];
+    return statSync(join(dir, r)).isDirectory() ? walk(r) : [r];
+  });
+  return walk("").sort();
+}
+
+// Every problem with an idea folder, as strings. Empty means it passes.
+// runSampleCheck: false skips files/sample.check.mjs (the author's code), as a server must.
+export async function check(dir, { runSampleCheck = true } = {}) {
+  const errors = [];
+  const inside = (p) => { const r = relative(resolve(dir), resolve(dir, p)); return r && !r.startsWith("..") && !isAbsolute(r); };
+  const ideaPath = join(dir, "IDEA.md");
+  if (!existsSync(ideaPath)) return [`no IDEA.md in ${dir}`];
+  let meta, body;
+  try { ({ meta, body } = parse(readFileSync(ideaPath, "utf8"))); } catch (e) { return [`IDEA.md: ${e.message}`]; }
+
+  for (const k of REQUIRED_META) if (meta[k] == null || meta[k] === "") errors.push(`frontmatter: missing ${k}`);
+  if (meta.spec && meta.spec !== "idea/0.5") errors.push(`frontmatter: spec is ${meta.spec}, expected idea/0.5`);
+  if (meta.id && !/^[\w-]+\/[\w-]+$/.test(meta.id)) errors.push(`frontmatter: id must be author/name, got ${meta.id}`);
+  if (meta.version && !/^\d+\.\d+\.\d+$/.test(meta.version)) errors.push("frontmatter: version must be semver");
+  if (meta.level && !LEVELS.includes(meta.level)) errors.push(`frontmatter: level must be one of ${LEVELS.join(", ")}`);
+  if (meta.origin && !ORIGINS.includes(meta.origin)) errors.push(`frontmatter: origin must be one of ${ORIGINS.join(", ")}`);
+  for (const e of [].concat(meta.extends ?? [])) if (!/^[\w-]+\/[\w-]+@\d+\.\d+\.\d+$/.test(e)) errors.push(`frontmatter: extends needs author/name@version, got ${e}`);
+  if (meta["sample-now"] && Number.isNaN(Date.parse(meta["sample-now"]))) errors.push("frontmatter: sample-now is not a date");
+  const full = meta.level === "whole" || meta.level === "core";
+  if (full && !meta.surfaces?.length) errors.push(`frontmatter: a ${meta.level} idea lists its surfaces`);
+
+  const found = [...body.matchAll(/^## (.+)$/gm)].map((x) => x[1].trim());
+  for (const f of found) if (!NAMES.includes(f)) errors.push(`section "${f}" is not in the format`);
+  const missing = requiredSections(meta).filter((s) => !found.includes(s));
+  if (missing.length) errors.push(`sections missing for level ${meta.level}${meta.origin === "spike" ? ", origin spike" : ""}: ${missing.join(", ")}`);
+  const order = found.filter((s) => NAMES.includes(s));
+  const sorted = [...order].sort((x, y) => NAMES.indexOf(x) - NAMES.indexOf(y));
+  if (order.join("|") !== sorted.join("|")) errors.push(`sections out of order: ${order.join(", ")}`);
+  if (found.includes("Beyond the core") && meta.level !== "core") errors.push("## Beyond the core belongs to core ideas only");
+
+  const options = new Set((meta.options ?? []).map((o) => o.key));
+  const surfaces = new Map();
+  for (const s of (Array.isArray(meta.surfaces) ? meta.surfaces : []).map(surfaceOf)) {
+    if (!s.kind) { errors.push(`surface ${s.id}: must be "<kind> — <example file> — <what it shows>"`); continue; }
+    if (surfaces.has(s.id)) errors.push(`surface ${s.id}: listed twice`);
+    surfaces.set(s.id, s);
+    if (s.option && !options.has(s.option)) errors.push(`surface ${s.id}: unknown option ${s.option}`);
+    if (!inside(s.file)) errors.push(`surface ${s.id}: example ${s.file} is outside the idea`);
+    else if (!existsSync(join(dir, s.file))) errors.push(`surface ${s.id}: example ${s.file} missing`);
+  }
+  for (const tag of body.matchAll(/\[option:\s*([\w-]+)\]/g)) if (!options.has(tag[1])) errors.push(`text: unknown option ${tag[1]}`);
+  for (const a of meta.actions ?? []) for (const t of a.value.matchAll(/\[option:\s*([\w-]+)\]/g)) if (!options.has(t[1])) errors.push(`action: unknown option ${t[1]}`);
+
+  if (found.includes("Acceptance")) {
+    const accept = body.match(/^## Acceptance\n([\s\S]*?)(?=^## |$(?![\s\S]))/m)?.[1] ?? "";
+    const statements = [...accept.matchAll(/^(\d+)\.\s+(.*)$/gm)];
+    if (!statements.length) errors.push("acceptance: no numbered statements");
+    for (const [, n, text] of statements) {
+      if (!/\[(surface: [\w-]+|test|live)\]/.test(text)) errors.push(`acceptance ${n}: needs [surface: <id>], [test] or [live]`);
+      for (const v of text.matchAll(/\[surface: ([\w-]+)\]/g)) if (!surfaces.has(v[1])) errors.push(`acceptance ${n}: surface ${v[1]} is not listed`);
+    }
+  }
+
+  for (const a of meta.assets ?? []) {
+    if (!inside(a.key)) errors.push(`asset ${a.key}: outside the idea`);
+    else if (!existsSync(join(dir, a.key))) errors.push(`asset ${a.key}: file missing`);
+    if (!a.value) errors.push(`asset ${a.key}: needs its licence`);
+  }
+
+  if (meta.sample && !inside(meta.sample)) errors.push(`sample ${meta.sample}: outside the idea`);
+  else if (meta.sample) {
+    const samplePath = join(dir, meta.sample);
+    if (!existsSync(samplePath)) errors.push(`sample ${meta.sample}: missing`);
+    else if (samplePath.endsWith(".json")) {
+      const schemaPath = join(dir, "files/sample.schema.json");
+      let sample;
+      try { sample = JSON.parse(readFileSync(samplePath, "utf8")); } catch (e) { errors.push(`sample: not valid JSON (${e.message})`); }
+      if (sample !== undefined) {
+        if (!existsSync(schemaPath)) errors.push("files/sample.schema.json: a JSON sample needs a schema");
+        else {
+          let schema;
+          try { schema = JSON.parse(readFileSync(schemaPath, "utf8")); } catch (e) { errors.push(`files/sample.schema.json: not valid JSON (${e.message})`); }
+          if (schema) for (const e of validate(schema, sample)) errors.push(`sample: ${e}`);
+        }
+      }
+    }
+    const checker = join(dir, "files/sample.check.mjs");
+    if (runSampleCheck && existsSync(checker)) {
+      const sample = samplePath.endsWith(".json") && existsSync(samplePath) ? JSON.parse(readFileSync(samplePath, "utf8")) : samplePath;
+      const { default: run } = await import(`${pathToFileURL(checker).href}?t=${statSync(checker).mtimeMs}`);
+      for (const e of await run(sample, { meta, dir })) errors.push(`sample check: ${e}`);
+    }
+  }
+  return errors;
+}
