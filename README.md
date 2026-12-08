@@ -20,6 +20,9 @@ start Claude Code.
 idea, and asks only where there's a choice: the version, optional files, and anything that looks
 private. `distill-notes.md` and dotfiles never go out.
 
+All of it needs Node 22 or newer (the LTS version from nodejs.org). On Windows, if PowerShell
+says running scripts is disabled, type `npx.cmd` instead of `npx`.
+
 Every question has a flag (`--yes`, `--param k=v`, `--option k=on`, `--dry-run`), so agents and
 scripts can run the same commands: `npx buildfrom --help`.
 
