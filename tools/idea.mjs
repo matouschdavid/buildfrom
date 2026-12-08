@@ -1,10 +1,19 @@
-// Reading and checking an idea folder (format v0.5). Shared by check-idea.mjs and compose.mjs. Node built-ins only.
+// Reading and checking an idea folder (format v0.6; v0.5 still passes). Shared by check-idea.mjs and compose.mjs. Node built-ins only.
 import { readFileSync, existsSync, statSync, readdirSync } from "node:fs";
 import { join, relative, resolve, isAbsolute } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const LEVELS = ["sketch", "whole", "core"];
 export const ORIGINS = ["none", "spike", "prototype", "product"];
+export const SPECS = ["idea/0.6", "idea/0.5"];
+
+// What finds an idea on a hub: fixed lists, so filters and topic pages stay clean. New values come
+// with a buildfrom release. Required from idea/0.6, checked whenever present.
+export const VOCABULARY = {
+  form: { max: 3, values: ["cli", "web-app", "desktop-app", "mobile-app", "service", "bot", "library", "agent-skill", "chat-app", "browser-extension", "wall-display"] },
+  topics: { max: 5, values: ["developer-tools", "coding-agents", "project-management", "team-rituals", "dashboards", "monitoring", "documentation", "communication", "personal-productivity", "health-and-fitness", "food-and-nutrition", "finance", "learning", "home", "games", "creative-tools"] },
+  audience: { max: 3, values: ["personal", "team", "organization", "public"] },
+};
 
 // Sections in order, with the levels that require them. "spike" means required when origin is spike.
 export const SECTIONS = [
@@ -140,7 +149,14 @@ export async function check(dir, { runSampleCheck = true } = {}) {
   try { ({ meta, body } = parse(readFileSync(ideaPath, "utf8"))); } catch (e) { return [`IDEA.md: ${e.message}`]; }
 
   for (const k of REQUIRED_META) if (meta[k] == null || meta[k] === "") errors.push(`frontmatter: missing ${k}`);
-  if (meta.spec && meta.spec !== "idea/0.5") errors.push(`frontmatter: spec is ${meta.spec}, expected idea/0.5`);
+  if (meta.spec && !SPECS.includes(meta.spec)) errors.push(`frontmatter: spec is ${meta.spec}, expected ${SPECS[0]}`);
+  for (const [field, { max, values }] of Object.entries(VOCABULARY)) {
+    const given = meta[field] == null || meta[field] === "" ? [] : [].concat(meta[field]);
+    if (!given.length) { if (meta.spec === "idea/0.6") errors.push(`frontmatter: missing ${field} (one or more of: ${values.join(", ")})`); continue; }
+    if (given.length > max) errors.push(`frontmatter: ${field} takes at most ${max} values, got ${given.length}`);
+    for (const v of given) if (!values.includes(v)) errors.push(`frontmatter: ${field} ${v} is not one of ${values.join(", ")}`);
+    if (new Set(given).size < given.length) errors.push(`frontmatter: ${field} lists a value twice`);
+  }
   if (meta.id && !/^[\w-]+\/[\w-]+$/.test(meta.id)) errors.push(`frontmatter: id must be author/name, got ${meta.id}`);
   if (meta.version && !/^\d+\.\d+\.\d+$/.test(meta.version)) errors.push("frontmatter: version must be semver");
   if (meta.level && !LEVELS.includes(meta.level)) errors.push(`frontmatter: level must be one of ${LEVELS.join(", ")}`);

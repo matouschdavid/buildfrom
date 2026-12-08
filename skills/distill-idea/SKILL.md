@@ -7,7 +7,7 @@ description: Turn a project (a running product, a prototype, a spike, or just a 
 
 The goal is an idea someone else's agent can build from: their version does what the original
 does, follows the same rules and starts from the same examples, and the idea is honest about how
-much it covers. The format is `FORMAT.md` (idea format v0.5) next to this skill; read it first.
+much it covers. The format is `FORMAT.md` (idea format v0.6) next to this skill; read it first.
 The tools come with the `buildfrom` package: `npx buildfrom check | prompt | schema | publish`,
 when you can run commands.
 
@@ -30,7 +30,8 @@ of the artifact running on the sample, never from the author's own one with thei
 
 **Without a terminal** (a chat app, or a sandbox without network): you can't run
 `npx buildfrom check`, so check by hand against FORMAT.md before handing anything over:
-`spec: idea/0.5`, every required frontmatter field, and exactly the sections the level asks for in
+`spec: idea/0.6`, every required frontmatter field (`form`, `topics` and `audience` only with
+values from FORMAT.md's lists), and exactly the sections the level asks for in
 the order of FORMAT.md's table (every level has `## Decisions`; `## Beyond the core` only a core).
 Give the author the files to download and the folder they go in (`<name>/IDEA.md`, `examples/`,
 `files/`).
@@ -51,7 +52,7 @@ Decide with the author, before reading deeply:
   rebuildable description become separate part ideas later (`extends:`). If the author only
   wants to share the thought, `sketch`.
 - **Options** (features a builder may leave out) and **Alternatives** (parked features).
-- **Audience**: public (`CC-BY-4.0`, everything private removed) or a team registry
+- **Where it's shared**: public (`CC-BY-4.0`, everything private removed) or a team registry
   (`proprietary`; internal names may stay if the author says so).
 - Where the idea goes (`<ideas>/<author>/<name>/`) and who the author is.
 - Never change the original. All experiments happen in scratch copies.
@@ -87,7 +88,9 @@ the file and line it came from.
 One round, with drafts to correct rather than blank questions: the pitch (why it exists, who uses
 it), a one-line "why" for each non-obvious decision, what was tried and dropped, the options and
 their defaults, what should differ in someone else's version, known gaps, and for a spike which
-shortcuts a real implementation must fix.
+shortcuts a real implementation must fix. Also how people will find it: suggest `form`, `topics`
+and `audience` from FORMAT.md's lists (the fewest that are true); only listed values, and if
+nothing fits, take the closest and tell the author, so the list can grow.
 
 ## 3. Sample data
 
@@ -141,6 +144,9 @@ applies. For `origin: none`, examples are mockups and say so.
 
 Follow FORMAT.md's frontmatter and the sections the level requires, in order. Write from the
 inventory, not the README:
+
+- **How people find it**: `form`, `topics` and `audience` as the author confirmed them in step 2
+  (a sketch that skipped it: suggest them now, as step 2 describes).
 
 - **What it does**: surface by surface. Then read the text against each example: everything the
   text names is in the example, and nothing prominent in the example is missing from the text.
