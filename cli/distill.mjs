@@ -1,5 +1,7 @@
-// buildfrom distill: installs (or updates) the distill-idea skill for Claude Code, with the format
-// next to it, and starts Claude Code on it in this project.
+// buildfrom distill: installs (or updates) the distill-idea skill, with the format next to it, where
+// coding agents look for skills: ~/.agents/skills, the Agent Skills convention most agents read, and
+// ~/.claude/skills when Claude Code is here (it reads only its own). Then it offers to start Claude
+// Code on it; in other agents the user asks for it.
 import { readFileSync, writeFileSync, existsSync, readdirSync, cpSync, mkdirSync, rmSync } from "node:fs";
 import { join, dirname, relative } from "node:path";
 import { homedir } from "node:os";
@@ -8,7 +10,8 @@ import { fileURLToPath } from "node:url";
 import { confirm, c, close } from "./ask.mjs";
 
 const PKG = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SKILLS = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "skills");
+const claudeSkills = () => join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "skills");
+const agentsSkills = () => join(homedir(), ".agents", "skills");
 const BACKUPS = join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "buildfrom", "skill-backups");
 
 const filesOf = (dir, base = dir) => readdirSync(dir, { withFileTypes: true })
@@ -22,9 +25,9 @@ function shipped() {
   return files;
 }
 
-export async function installSkill() {
+export async function installSkill(skills) {
   const want = shipped();
-  const target = join(SKILLS, "distill-idea");
+  const target = join(skills, "distill-idea");
   const version = JSON.parse(readFileSync(join(PKG, "package.json"), "utf8")).version;
   if (existsSync(target)) {
     const have = filesOf(target);
@@ -34,7 +37,7 @@ export async function installSkill() {
       console.log(c.dim("  Keeping your copy."));
       return target;
     }
-    const backup = join(BACKUPS, `distill-idea-${new Date().toISOString().replace(/[:.]/g, "-")}`);
+    const backup = join(BACKUPS, `distill-idea-${dirname(skills).split(/[\\/]/).pop().replace(/^\./, "")}-${new Date().toISOString().replace(/[:.]/g, "-")}`);
     mkdirSync(BACKUPS, { recursive: true });
     cpSync(target, backup, { recursive: true });
     console.log(c.dim(`  Backed up your copy to ${backup}`));
@@ -45,15 +48,14 @@ export async function installSkill() {
   return target;
 }
 
-export async function distill({ start } = {}) {
-  await installSkill();
+export async function distill({ start, hub } = {}) {
   const hasClaude = spawnSync("claude", ["--version"], { stdio: "ignore" }).status === 0;
-  if (!hasClaude) {
-    close();
-    console.log(`\nInstall Claude Code (https://claude.com/claude-code), then run in your project:  claude "/distill-idea"`);
-    return;
-  }
-  const go = start ?? (await confirm(`Start Claude Code here and distill ${c.bold(process.cwd().split("/").pop())}?`, true));
+  const places = [agentsSkills(), ...(hasClaude || existsSync(dirname(claudeSkills())) ? [claudeSkills()] : [])];
+  for (const p of places) await installSkill(p);
+  console.log(`\nIn your coding agent, in your project: ask it to distill the project into an idea (the distill-idea skill).`);
+  console.log(c.dim(`An agent that looks for skills elsewhere: copy the folder there. Chat apps: ${hub ?? "ideaHub"}/skill/distill-idea.zip`));
+  if (!hasClaude) { close(); return; }
+  const go = start ?? (await confirm(`Start Claude Code here and distill ${c.bold(process.cwd().split(/[\\/]/).pop())}?`, true));
   close();
   if (!go) { console.log(`  Later, in your project:  claude "/distill-idea"`); return; }
   await new Promise((r) => spawn("claude", ["/distill-idea"], { stdio: "inherit" }).on("exit", r));

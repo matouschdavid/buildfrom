@@ -11,7 +11,7 @@ const PKG = join(dirname(fileURLToPath(import.meta.url)), "..");
 const HELP = `buildfrom: build your own version of someone's software from their idea on ideaHub.
 
   buildfrom <author/name>[@version]       answer the idea's questions, start building (also: get)
-  buildfrom distill                       turn this project into an idea, with Claude Code
+  buildfrom distill                       install the distill-idea skill for your coding agents
   buildfrom publish [idea folder]         publish an idea (signs you in if needed)
   buildfrom login                         sign this terminal in (no token to copy)
   buildfrom whoami
@@ -57,7 +57,7 @@ try {
   switch (cmd) {
     case "get": await (await import("../cli/get.mjs")).get(hub, rest[0], flags); break;
     case "publish": await (await import("../cli/publish.mjs")).publish(hub, rest[0], flags); break;
-    case "distill": await (await import("../cli/distill.mjs")).distill(flags); break;
+    case "distill": await (await import("../cli/distill.mjs")).distill({ ...flags, hub }); break;
     case "login": await (await import("../cli/login.mjs")).login(hub); break;
     case "whoami": {
       const saved = credentials(hub);
