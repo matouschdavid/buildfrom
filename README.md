@@ -29,3 +29,6 @@ The format itself: `npx buildfrom format`, or [FORMAT.md](FORMAT.md).
 
 Node 22 or newer, no dependencies: `npm test`. The end-to-end tests that run the command against
 a real hub live with the hub. MIT licensed.
+
+Releasing: `npm version patch` (or `minor`, `major`), then `git push --follow-tags`. CI runs the
+tests and publishes the tagged version to npm.
