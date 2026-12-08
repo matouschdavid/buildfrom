@@ -1,9 +1,11 @@
 {
   "name": "buildfrom",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Build your own version of someone's software from their idea on ideaHub, with your coding agent. Distill and publish yours.",
   "type": "module",
-  "bin": { "buildfrom": "bin/buildfrom.mjs" },
+  "bin": {
+    "buildfrom": "bin/buildfrom.mjs"
+  },
   "files": [
     "bin/",
     "cli/",
@@ -14,7 +16,9 @@
     "skills/distill-idea/",
     "FORMAT.md"
   ],
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "homepage": "https://ideahub-8df7a.web.app",
   "repository": {
     "type": "git",
