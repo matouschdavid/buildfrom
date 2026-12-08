@@ -29,6 +29,8 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
+      # Node's bundled npm can lag behind; staging with trusted publishing needs a recent one.
+      - run: npm install -g npm@11 && npm --version
       - name: Is this version on npm yet?
         id: npm
         run: |
@@ -41,7 +43,9 @@ jobs:
             echo "publish=yes" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.npm.outputs.publish == 'yes'
+        shell: bash
         run: |
+          set -o pipefail
           npm stage publish 2>&1 | tee stage.log
           {
             echo "### buildfrom ${{ steps.npm.outputs.version }} is staged on npm"
