@@ -1,4 +1,4 @@
-# Idea format, v0.5 (draft)
+# Idea format, v0.6 (draft)
 
 An idea describes what a piece of software does and why it works that way, instead of sharing
 its code, so that someone else can build their own version with a coding agent. It works for a
@@ -65,7 +65,7 @@ tool can parse it: `key: value`, `key: [a, b]`, and lists of `- item` or `- key:
 
 ```yaml
 ---
-spec: idea/0.5
+spec: idea/0.6
 id: ana/standup                   # author/name: names are scoped to their author or organisation
 version: 1.0.0                    # semver; a published version never changes
 title: Standup
@@ -74,7 +74,10 @@ author: Ana
 license: CC-BY-4.0                # or MIT, proprietary, ...; code generated from an idea belongs to whoever builds it
 level: whole                      # sketch | whole | core
 origin: prototype                 # none | spike | prototype | product
-kind: cli                         # free text: cli, web app, mobile app, service, library, bot, automation, ...
+kind: cli                         # free text, the label people read: cli, web app (a wall display), ...
+form: [cli]                       # how it is used, from the list below (1–3)
+topics: [developer-tools, team-rituals]   # what it is for, from the list below (1–5)
+audience: [personal, team]        # who uses it, from the list below (1–3)
 extends: []                       # ideas this one adds to, as author/name@version
 connects-to: [git, linear]        # outside services the user must bring
 params:                           # what the agent asks the user before building
@@ -99,8 +102,30 @@ changes: Adds the weekly view and a Slack option   # optional: what this version
 ```
 
 Required for every level: `spec`, `id`, `version`, `title`, `summary`, `author`, `license`,
-`level`, `origin`. Required for `whole` and `core`: `surfaces`, plus `sample` when the
-software reads data.
+`level`, `origin`, `form`, `topics`, `audience`. Required for `whole` and `core`: `surfaces`,
+plus `sample` when the software reads data. An `idea/0.5` idea is still valid without `form`,
+`topics` and `audience`.
+
+### Finding an idea
+
+`form`, `topics` and `audience` take values from fixed lists, so a hub can filter on them and
+give every topic its own page. Pick the fewest that are true; new values come with a new release
+of the format's tools.
+
+- **form**, how a user meets it: `cli`, `web-app`, `desktop-app`, `mobile-app`, `service`
+  (servers, APIs, scheduled jobs), `bot` (it talks in chat or messages), `library`,
+  `agent-skill`, `chat-app` (it lives in an AI chat app: artifacts, project instructions,
+  scheduled tasks), `browser-extension`, `wall-display` (a screen on the wall, for a room).
+- **topics**, what it is for: `developer-tools`, `coding-agents`, `project-management`,
+  `team-rituals`, `dashboards`, `monitoring`, `documentation`, `communication`,
+  `personal-productivity`, `health-and-fitness`, `food-and-nutrition`, `finance`, `learning`,
+  `home`, `games`, `creative-tools`.
+- **audience**, who uses it: `personal` (one person, for themselves), `team`, `organization`
+  (many teams, or the whole company), `public` (anyone, as a public service or app).
+
+`kind` stays free text: it is what people read on a card. A hub works out the rest itself from
+the idea: level, origin, whether it is verified, whether it has screens, and which services it
+needs (`connects-to`).
 
 `options` are asked together with the params. Everything that belongs to an option is tagged
 `[option: x]`: surfaces, paragraphs and table rows, acceptance statements and build steps. A

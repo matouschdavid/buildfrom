@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Wraps an idea (format v0.5) in the fixed bootstrap preamble. Refuses ideas that fail tools/check-idea.
+// Wraps an idea (format v0.6) in the fixed bootstrap preamble. Refuses ideas that fail tools/check-idea.
 // Usage: node compose.mjs <author/name | path to idea dir>
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, resolve, dirname, relative } from "node:path";
