@@ -1,6 +1,9 @@
 # Started by hand on main ("Run workflow" on the Actions tab, or gh workflow run publish.yml):
-# runs the tests, publishes the version in package.json if npm doesn't have it yet, and tags it.
-# npm trusted publishing: no token; the package's npm settings name this repo and this file.
+# runs the tests and stages the version in package.json on npm if npm doesn't have it yet, then
+# tags it. A staged version goes public only when a maintainer approves it with 2FA:
+# npm stage list buildfrom, then npm stage approve <id>.
+# npm trusted publishing: no token; the package's npm settings name this repo and this file and
+# allow `npm stage publish` only.
 name: Publish to npm
 
 on:
@@ -38,7 +41,22 @@ jobs:
             echo "publish=yes" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.npm.outputs.publish == 'yes'
-        run: npm publish
+        run: |
+          npm stage publish 2>&1 | tee stage.log
+          {
+            echo "### buildfrom ${{ steps.npm.outputs.version }} is staged on npm"
+            echo "Not public yet. Approve it with 2FA:"
+            echo '```'
+            echo "npm stage list buildfrom"
+            echo "npm stage approve <id>"
+            echo '```'
+            echo '<details><summary>npm output</summary>'
+            echo
+            echo '```'
+            cat stage.log
+            echo '```'
+            echo '</details>'
+          } >> "$GITHUB_STEP_SUMMARY"
       - if: steps.npm.outputs.publish == 'yes'
         run: |
           git tag "v${{ steps.npm.outputs.version }}"

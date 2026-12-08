@@ -36,4 +36,5 @@ a real hub live with the hub. MIT licensed.
 Releasing happens in the pull request: one that changes what the package ships raises the
 version (`npm version patch|minor|major --no-git-tag-version`), and CI refuses it otherwise. To
 release what's on main: `gh workflow run publish.yml` (or "Run workflow" on the Actions tab). It runs
-the tests, publishes the version to npm if it isn't there yet, and tags it.
+the tests, stages the version on npm if it isn't there yet, and tags it. A maintainer makes it
+public with 2FA: `npm stage list buildfrom`, then `npm stage approve <id>`.
