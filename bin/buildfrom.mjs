@@ -12,7 +12,6 @@ const HELP = `buildfrom: build your own version of someone's software from their
 
   buildfrom <author/name>[@version]       answer the idea's questions, start building (also: get)
   buildfrom distill                       turn this project into an idea, with Claude Code
-                                          (or a skill to upload in the Claude app: --zip)
   buildfrom publish [idea folder]         publish an idea (signs you in if needed)
   buildfrom login                         sign this terminal in (no token to copy)
   buildfrom whoami
@@ -26,7 +25,7 @@ For the distill skill:
 Options: --hub <url> (or IDEAHUB_URL; default ${hubUrl()}), --yes (take every default),
   get: --dir <folder>, --existing, --param key=value, --option key=on|off, --no-start
   publish: --dry-run, --version x.y.z, --changes "what changed"
-  distill: --no-start, --zip (save distill-idea.zip for the Claude app or Cowork)`;
+  distill: --no-start`;
 
 const argv = process.argv.slice(2);
 const flags = { params: {}, options: {} };
@@ -44,7 +43,6 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === "--dry-run") flags.dryRun = true;
   else if (a === "--existing") flags.existing = true;
   else if (a === "--no-start") flags.start = false;
-  else if (a === "--zip") flags.zip = true;
   else if (a === "--help" || a === "-h") pos.unshift("help");
   else if (a === "--version" || a === "-v") pos.unshift("version");
   else pos.push(a);
