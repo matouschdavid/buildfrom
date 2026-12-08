@@ -7,7 +7,7 @@ No code to fork. Browse them on [ideaHub](https://ideahub-8df7a.web.app).
 
 ```sh
 npx buildfrom <author>/<name>     # answer the idea's questions, then build it with Claude Code
-npx buildfrom distill             # turn your project into an idea (installs the distill-idea skill)
+npx buildfrom distill             # install the distill-idea skill for your coding agents
 npx buildfrom publish             # publish it under your GitHub handle
 ```
 
@@ -15,6 +15,11 @@ npx buildfrom publish             # publish it under your GitHub handle
 shows the secrets and outside changes a build involves, writes the idea to `ideahub/<name>/` with a
 `PROMPT.md` that carries your answers, checks the files against the published hash, and offers to
 start Claude Code.
+
+`distill` puts the skill where coding agents look for skills: `~/.agents/skills`, which most of
+them read, and `~/.claude/skills` when Claude Code is installed. Then ask your agent to distill
+the project; Claude Code it can start for you. In a chat app, use the skill from ideaHub's
+publish page instead.
 
 `publish` signs your terminal in through the browser the first time (`buildfrom login`), checks the
 idea, and asks only where there's a choice: the version, optional files, and anything that looks
