@@ -108,6 +108,27 @@ export function publishedFiles(dir) {
   return walk("").sort();
 }
 
+// Publishing helpers, shared by `buildfrom publish` and the hub's browser upload.
+// Files the idea's own fields point at: they always go out with it.
+export function requiredFiles(meta, files) {
+  const refs = ["IDEA.md", meta.sample, "files/sample.schema.json", "files/sample.check.mjs",
+    ...(meta.surfaces ?? []).map((s) => surfaceOf(s).file), ...(meta.assets ?? []).map((a) => a.key)].filter(Boolean).map((r) => r.replace(/^\.\//, ""));
+  return new Set(files.filter((f) => refs.some((r) => f === r || (r.endsWith("/") ? f.startsWith(r) : f.startsWith(r + "/")))));
+}
+export const isNewer = (a, b) => { const [x, y] = [a, b].map((v) => v.split(".").map(Number)); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
+export const nextVersion = (v, part) => {
+  const [a, b, p] = v.split(".").map(Number);
+  return part === "major" ? `${a + 1}.0.0` : part === "minor" ? `${a}.${b + 1}.0` : `${a}.${b}.${p + 1}`;
+};
+export const setField = (md, field, value) => md.replace(new RegExp(`^${field}: .*$`, "m"), `${field}: ${value}`);
+// The one-line changelog note (changes:), set, replaced, or removed when note is empty.
+export function setChanges(md, note) {
+  note = String(note ?? "").replace(/\s+/g, " ").replace(/#/g, "no.").trim();
+  if (note && /^changes: /m.test(md)) return setField(md, "changes", note);
+  if (note) return md.replace(/^version: .*$/m, (l) => `${l}\nchanges: ${note}`);
+  return md.replace(/^changes: .*\n/m, "");
+}
+
 // Every problem with an idea folder, as strings. Empty means it passes.
 // runSampleCheck: false skips files/sample.check.mjs (the author's code), as a server must.
 export async function check(dir, { runSampleCheck = true } = {}) {
