@@ -16,9 +16,16 @@ shows the secrets and outside changes a build involves, writes the idea to `idea
 `PROMPT.md` that carries your answers, checks the files against the published hash, and offers to
 start Claude Code.
 
+`distill` installs the skill for Claude Code and starts it in your project. Without Claude Code,
+or with `--zip`, it saves `distill-idea.zip` instead: upload it as a skill in the Claude app or
+Cowork. That also covers software that lives in Claude, like an artifact or scheduled tasks.
+
 `publish` signs your terminal in through the browser the first time (`buildfrom login`), checks the
 idea, and asks only where there's a choice: the version, optional files, and anything that looks
 private. `distill-notes.md` and dotfiles never go out.
+
+All of it needs Node 22 or newer (the LTS version from nodejs.org). On Windows, if PowerShell
+says running scripts is disabled, type `npx.cmd` instead of `npx`.
 
 Every question has a flag (`--yes`, `--param k=v`, `--option k=on`, `--dry-run`), so agents and
 scripts can run the same commands: `npx buildfrom --help`.

@@ -5,16 +5,17 @@ import { platform } from "node:os";
 import { api, saveCredentials, credentials, HubError } from "./hub.mjs";
 import { c } from "./ask.mjs";
 
+// On Windows not explorer.exe: it can drop the ?code= part, and the page then asks for the code.
 const openBrowser = (url) => {
-  const cmd = platform() === "darwin" ? "open" : platform() === "win32" ? "explorer" : "xdg-open";
-  try { spawn(cmd, [url], { stdio: "ignore", detached: true }).on("error", () => {}).unref(); } catch {}
+  const [cmd, ...args] = platform() === "darwin" ? ["open"] : platform() === "win32" ? ["rundll32", "url.dll,FileProtocolHandler"] : ["xdg-open"];
+  try { spawn(cmd, [...args, url], { stdio: "ignore", detached: true }).on("error", () => {}).unref(); } catch {}
 };
 
 export async function login(hub, { quiet = false } = {}) {
   const res = await api(hub, "/api/device", { method: "POST", body: { label: `buildfrom (${platform()})` } });
   if (!res.ok) throw new HubError(`${hub} doesn't offer terminal sign-in (${res.status})`);
   const d = await res.json();
-  console.log(`\nOpen ${c.bold(d.verification_uri)} and allow this code:  ${c.bold(d.user_code)}`);
+  console.log(`\nOpen ${c.bold(d.verification_uri_complete)} and allow this code:  ${c.bold(d.user_code)}`);
   if (!process.env.IDEAHUB_NO_BROWSER) { console.log(c.dim("(opening your browser…)")); openBrowser(d.verification_uri_complete); }
   const until = Date.now() + d.expires_in * 1000;
   while (Date.now() < until) {

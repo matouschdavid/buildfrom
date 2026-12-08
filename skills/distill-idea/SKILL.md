@@ -1,6 +1,6 @@
 ---
 name: distill-idea
-description: Turn a project (a running product, a prototype, a spike, or just a plan) into a shareable idea in the idea format: IDEA.md, examples of every surface, sample data and acceptance statements, then verify it by having a fresh agent rebuild it from the idea alone and scoring the rebuild. Works for any kind of software (web apps, CLIs, services, bots, libraries) and any size: small projects whole, big ones as a core plus parts. Use when the user wants to share, publish or "open spec" a project, distill a spike into a starting point for a real implementation, define a project in a standard way, or extract an idea from a codebase.
+description: Turn a project (a running product, a prototype, a spike, or just a plan) into a shareable idea in the idea format: IDEA.md, examples of every surface, sample data and acceptance statements, then verify it by having a fresh agent rebuild it from the idea alone and scoring the rebuild. Works for any kind of software (web apps, CLIs, services, bots, libraries, and software that lives in Claude: artifacts, skills, project instructions, scheduled tasks) and any size: small projects whole, big ones as a core plus parts. Runs in Claude Code or in the Claude app and Cowork. Use when the user wants to share, publish or "open spec" a project, distill a spike into a starting point for a real implementation, define a project in a standard way, or extract an idea from a codebase.
 ---
 
 # Distill an idea from a project
@@ -8,7 +8,8 @@ description: Turn a project (a running product, a prototype, a spike, or just a 
 The goal is an idea someone else's agent can build from: their version does what the original
 does, follows the same rules and starts from the same examples, and the idea is honest about how
 much it covers. The format is `FORMAT.md` (idea format v0.5) next to this skill; read it first.
-The tools come with the `buildfrom` package: `npx buildfrom check | prompt | schema | publish`.
+The tools come with the `buildfrom` package: `npx buildfrom check | prompt | schema | publish`,
+when you can run commands.
 
 Write the idea where the author keeps ideas; if they have no place for them, into `ideas/<name>/`
 in the project. Scripts that make the idea (sample generators) go next to it, in `ideas/tools/`,
@@ -17,6 +18,22 @@ not inside the idea folder.
 **Code over docs.** What a project's docs say and what its code does differ exactly where builds
 go wrong: thresholds, orderings, output text, data shapes. Distill behaviour from the code and the
 running software; use docs for intent; ask the author only what code can't tell.
+
+**Software that lives in Claude.** Some projects are no code folder but an artifact, a skill,
+project instructions, scheduled tasks and connectors in the author's Claude. Their code is what you
+can read: the artifact's source, the skill's files, the tasks' prompts, the instructions. Ask the
+author to share or paste what you can't open. The artifact's screens are `screen` surfaces, a
+conversation pattern (the author asks, Claude answers in a set way) is a `message` surface with a
+short transcript as its example, and what a scheduled task produces is a `job`. `## Running it`
+names the Claude features a build needs. Capture examples from a copy of the artifact running on
+the sample, never from the author's own one with their data.
+
+**Without a terminal** (the Claude app, or Cowork without network): you can't run
+`npx buildfrom check`, so check by hand against FORMAT.md before handing anything over:
+`spec: idea/0.5`, every required frontmatter field, and exactly the sections the level asks for in
+the order of FORMAT.md's table (every level has `## Decisions`; `## Beyond the core` only a core).
+Give the author the files to download and the folder they go in (`<name>/IDEA.md`, `examples/`,
+`files/`).
 
 **Nothing is published unless the author asks.** The skill ends with files and a report; step 9
 publishes to an ideaHub only on the author's explicit request.
@@ -203,7 +220,10 @@ npx buildfrom publish <idea> --dry-run   # the files that would go out, the priv
 ```
 
 Then tell the author to run `npx buildfrom publish <idea>` in their terminal (or with `!` in
-Claude Code). It signs them in through the browser if needed and asks about the version, optional
+Claude Code). From the Claude app, the author saves the files into that folder on their computer
+and runs `npx buildfrom publish` in a terminal opened there. It needs Node (the LTS version from
+nodejs.org). On Windows, if PowerShell says running scripts is disabled, use
+`npx.cmd buildfrom publish`; no security setting needs changing. It signs them in through the browser if needed and asks about the version, optional
 files and anything private-looking. Don't answer its questions for them with `--yes`.
 
 - Fix privacy findings in the idea rather than publishing them anyway, unless the author confirms
