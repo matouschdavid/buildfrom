@@ -31,5 +31,6 @@ Node 22 or newer, no dependencies: `npm test`. The end-to-end tests that run the
 a real hub live with the hub. MIT licensed.
 
 Releasing happens in the pull request: one that changes what the package ships raises the
-version (`npm version patch|minor|major --no-git-tag-version`), and CI refuses it otherwise. When it
-merges, CI publishes that version to npm and tags it.
+version (`npm version patch|minor|major --no-git-tag-version`), and CI refuses it otherwise. To
+release what's on main: `gh workflow run ci.yml` (or "Run workflow" on the Actions tab). It runs
+the tests, publishes the version to npm if it isn't there yet, and tags it.

@@ -1,5 +1,6 @@
 # Tests every push and pull request. A pull request that changes what the package ships must raise
-# the version in package.json; once it's on main, CI publishes that version to npm (trusted
+# the version in package.json itself. Publishing is started by hand ("Run workflow" on main, or
+# gh workflow run ci.yml): it publishes the version on main if npm doesn't have it yet (trusted
 # publishing: no token, the package's npm settings name this repo and this file) and tags it.
 name: CI
 
@@ -7,6 +8,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -38,7 +40,7 @@ jobs:
 
   publish:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write

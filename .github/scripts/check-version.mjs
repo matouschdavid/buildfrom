@@ -1,5 +1,5 @@
 // On a pull request: if it changes a file the npm package ships, package.json must carry a higher
-// version than the base branch, so the merge publishes it. README.md alone doesn't count: a docs
+// version than the base branch, so the next release publishes it. README.md alone doesn't count: a docs
 // change reaches npm with the next release. Usage: node check-version.mjs <base ref>
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -22,4 +22,4 @@ if (!newer(now, was)) {
     `Raise it: npm version patch|minor|major --no-git-tag-version`);
   process.exit(1);
 }
-console.log(`Ships ${hits.length} changed file${hits.length === 1 ? "" : "s"}; ${was} → ${now} is published when this merges.`);
+console.log(`Ships ${hits.length} changed file${hits.length === 1 ? "" : "s"}; ${was} → ${now} is published with the next release.`);
