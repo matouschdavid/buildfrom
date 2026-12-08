@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdtempSync, mkdirSync, copyFileSync, rmSync } from "node:fs";
 import { join, resolve, relative, dirname } from "node:path";
 import { tmpdir } from "node:os";
-import { parse, check, publishedFiles, surfaceOf } from "../tools/idea.mjs";
+import { parse, check, publishedFiles, requiredFiles, isNewer, nextVersion, setField, setChanges } from "../tools/idea.mjs";
 import { privacyFindings } from "../tools/publish.mjs";
 import { api, HubError } from "./hub.mjs";
 import { signedIn } from "./login.mjs";
@@ -18,20 +18,6 @@ function findIdeas(dir, depth = 3) {
   for (const d of readdirSync(dir, { withFileTypes: true }))
     if (d.isDirectory() && !d.name.startsWith(".") && d.name !== "node_modules") found = found.concat(findIdeas(join(dir, d.name), depth - 1));
   return found;
-}
-
-const bump = (v, part) => {
-  const [a, b, p] = v.split(".").map(Number);
-  return part === "major" ? `${a + 1}.0.0` : part === "minor" ? `${a}.${b + 1}.0` : `${a}.${b}.${p + 1}`;
-};
-const newer = (a, b) => { const [x, y] = [a, b].map((v) => v.split(".").map(Number)); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
-const setField = (md, field, value) => md.replace(new RegExp(`^${field}: .*$`, "m"), `${field}: ${value}`);
-
-// Files the idea's own fields point at: always published.
-function requiredFiles(meta, files) {
-  const refs = ["IDEA.md", meta.sample, "files/sample.schema.json", "files/sample.check.mjs",
-    ...(meta.surfaces ?? []).map((s) => surfaceOf(s).file), ...(meta.assets ?? []).map((a) => a.key)].filter(Boolean).map((r) => r.replace(/^\.\//, ""));
-  return new Set(files.filter((f) => refs.some((r) => f === r || (r.endsWith("/") ? f.startsWith(r) : f.startsWith(r + "/")))));
 }
 
 // flags: { dryRun, version, changes }
@@ -64,17 +50,14 @@ export async function publish(hub, dirArg, flags = {}) {
   const vr = await api(hub, `/api/ideas/${id}`);
   const latest = vr.ok ? (await vr.json())[0]?.version : null;
   let version = flags.version ?? meta.version;
-  if (latest && !newer(version, latest)) {
+  if (latest && !isNewer(version, latest)) {
     console.log(c.yellow(`! ${id}@${latest} is the latest published version.`));
-    version = await choose("New version", ["patch", "minor", "major"].map((p) => ({ label: `${bump(latest, p)} (${p})`, value: bump(latest, p) })));
+    version = await choose("New version", ["patch", "minor", "major"].map((p) => ({ label: `${nextVersion(latest, p)} (${p})`, value: nextVersion(latest, p) })));
   }
   if (version !== meta.version) md = setField(md, "version", version);
   // A one-line note for the changelog, when there is an earlier version to compare with.
   if (latest) {
-    const note = (flags.changes ?? (await text(`What changed in ${version}? ${c.dim("(one line for the changelog; empty to skip)")}`, meta.changes ?? ""))).replace(/\s+/g, " ").replace(/#/g, "no.").trim();
-    if (note && /^changes: /m.test(md)) md = setField(md, "changes", note);
-    else if (note) md = md.replace(/^version: .*$/m, (l) => `${l}\nchanges: ${note}`);
-    else md = md.replace(/^changes: .*\n/m, "");
+    md = setChanges(md, flags.changes ?? (await text(`What changed in ${version}? ${c.dim("(one line for the changelog; empty to skip)")}`, meta.changes ?? "")));
   }
   if (md !== readFileSync(join(dir, "IDEA.md"), "utf8")) {
     writeFileSync(join(dir, "IDEA.md"), md);
