@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// buildfrom: build your own version of someone's software from their idea on ideaHub; share yours.
+// buildfrom: build your own version of someone's software from their idea on buildfrom.dev; share yours.
 import { readFileSync } from "node:fs";
 import { resolve, join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,7 +8,7 @@ import { hubUrl, credentials, HubError } from "../cli/hub.mjs";
 import { state, close } from "../cli/ask.mjs";
 
 const PKG = join(dirname(fileURLToPath(import.meta.url)), "..");
-const HELP = `buildfrom: build your own version of someone's software from their idea on ideaHub.
+const HELP = `buildfrom: build your own version of someone's software from their idea on buildfrom.dev.
 
   buildfrom <author/name>[@version]       answer the idea's questions, start building (also: get)
   buildfrom distill                       install the distill-idea skill for your coding agents
@@ -22,7 +22,7 @@ For the distill skill:
   buildfrom schema <sample.json>          draft a JSON schema for a sample
   buildfrom format                        print the idea format (FORMAT.md)
 
-Options: --hub <url> (or IDEAHUB_URL; default ${hubUrl()}), --yes (take every default),
+Options: --hub <url> (or BUILDFROM_URL; default ${hubUrl()}), --yes (take every default),
   get: --dir <folder>, --existing, --param key=value, --option key=on|off, --no-start
   publish: --dry-run, --version x.y.z, --changes "what changed"
   distill: --no-start`;
