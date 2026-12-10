@@ -41,3 +41,14 @@ test("distill installs the skill where most agents look, and for Claude Code onl
     rmSync(home, { recursive: true, force: true });
   }
 });
+
+test("distill tells a Codex user a command the shell passes on unchanged", () => {
+  const home = mkdtempSync(join(tmpdir(), "home-"));
+  try {
+    const env = { HOME: home, USERPROFILE: home, PATH: "/usr/bin:/bin", XDG_CONFIG_HOME: join(home, ".config") };
+    const r = spawnSync(process.execPath, [join(ROOT, "bin", "buildfrom.mjs"), "distill", "--agent", "codex", "--no-start"], { env, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    // In double quotes the shell would turn $distill-idea into -idea.
+    assert.match(r.stdout, /codex '\$distill-idea'/);
+  } finally { rmSync(home, { recursive: true, force: true }); }
+});
