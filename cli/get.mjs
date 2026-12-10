@@ -1,23 +1,24 @@
 // buildfrom <author/name[@version]>: asks what the idea asks (params, options, new project or
 // this one), shows its secrets and outside actions, writes the idea and a PROMPT.md carrying the
-// answers, and offers to start Claude Code on it.
+// answers, and offers to start the coding agent (--agent, default Claude Code) on it.
 import { mkdirSync, writeFileSync, existsSync, readdirSync, rmSync } from "node:fs";
 import { join, resolve, basename, relative, isAbsolute, dirname } from "node:path";
-import { spawn, spawnSync } from "node:child_process";
 import { parse } from "../tools/idea.mjs";
 import { compose, hashOf } from "../compose.mjs";
 import { api, HubError } from "./hub.mjs";
 import { unzip } from "./unzip.mjs";
 import { text, confirm, choose, c, close } from "./ask.mjs";
+import { agentOf, installed, commandLine, start as startAgent } from "./agents.mjs";
 
 const REF = /^([a-z0-9][a-z0-9-]*)\/([a-z0-9][a-z0-9-]*)(?:@(\d+\.\d+\.\d+))?$/;
 const defaultOn = (description) => /default[:\s]+(yes|on)\b/i.test(description);
 
-// flags: { dir, params: {k: v}, options: {k: bool}, existing, start }
+// flags: { dir, params: {k: v}, options: {k: bool}, existing, start, agent }
 export async function get(hub, ref, flags = {}) {
   const m = String(ref ?? "").match(REF);
   if (!m) throw new HubError("usage: buildfrom <author>/<name>[@version]");
   const [, author, name, wanted] = m;
+  const agent = agentOf(flags.agent);
   const vr = await api(hub, `/api/ideas/${author}/${name}`);
   if (vr.status === 404) throw new HubError(`There's no idea ${author}/${name} on ${hub}.`);
   const versions = await vr.json();
@@ -84,12 +85,10 @@ export async function get(hub, ref, flags = {}) {
   const where = relative(cwd, project) || ".";
   const ask = `Build this from ${rel}/PROMPT.md`;
   console.log(`\n${c.green("✔")} ${relative(cwd, target) || target}: PROMPT.md, ${entries.length} files, ${lockFile}`);
-  console.log(`  Start building:  ${where === "." ? "" : `cd ${where} && `}claude "${ask}"`);
-  const hasClaude = spawnSync("claude", ["--version"], { stdio: "ignore" }).status === 0;
-  const start = flags.start ?? (hasClaude && (await confirm("Start Claude Code now?", true)));
+  console.log(`  Start building:  ${where === "." ? "" : `cd ${where} && `}${commandLine(agent, ask)}`);
+  const has = installed(agent);
+  const start = flags.start ?? (has && (await confirm(`Start ${agent.name} now?`, true)));
   close();
-  if (start && hasClaude) {
-    await new Promise((r) => spawn("claude", [ask], { cwd: project, stdio: "inherit" }).on("exit", r));
-  }
+  if (start && has) await startAgent(agent, ask, project);
   return { project, target, ref: `${author}/${name}@${row.version}#${hash}` };
 }

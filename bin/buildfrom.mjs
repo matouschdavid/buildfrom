@@ -25,7 +25,8 @@ For the distill skill:
 Options: --hub <url> (or BUILDFROM_URL; default ${hubUrl()}), --yes (take every default),
   get: --dir <folder>, --existing, --param key=value, --option key=on|off, --no-start
   publish: --dry-run, --version x.y.z, --changes "what changed"
-  distill: --no-start`;
+  distill: --no-start
+  get and distill: --agent claude|codex|vibe (the coding agent to start; default claude)`;
 
 const argv = process.argv.slice(2);
 const flags = { params: {}, options: {} };
@@ -35,6 +36,7 @@ for (let i = 0; i < argv.length; i++) {
   const val = () => argv[++i];
   if (a === "--hub") flags.hub = val();
   else if (a === "--dir") flags.dir = val();
+  else if (a === "--agent") flags.agent = val();
   else if (a === "--changes") flags.changes = val();
   else if (a === "--version" && pos.length) flags.version = val();
   else if (a === "--param") { const [k, ...v] = val().split("="); flags.params[k] = v.join("="); }

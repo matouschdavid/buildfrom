@@ -6,7 +6,7 @@ follows, an example of every screen and command, sample data, and checks a build
 No code to fork. Browse them on [buildfrom.dev](https://buildfrom.dev).
 
 ```sh
-npx buildfrom <author>/<name>     # answer the idea's questions, then build it with Claude Code
+npx buildfrom <author>/<name>     # answer the idea's questions, then build it with your coding agent
 npx buildfrom distill             # install the distill-idea skill for your coding agents
 npx buildfrom publish             # publish it under your GitHub handle
 ```
@@ -14,12 +14,16 @@ npx buildfrom publish             # publish it under your GitHub handle
 `buildfrom <author>/<name>` asks what the idea asks (its parameters and options, a new project or the one you're in),
 shows the secrets and outside changes a build involves, writes the idea to `buildfrom/<name>/` with a
 `PROMPT.md` that carries your answers, checks the files against the published hash, and offers to
-start Claude Code.
+start your coding agent on it.
 
 `distill` puts the skill where coding agents look for skills: `~/.agents/skills`, which most of
-them read, and `~/.claude/skills` when Claude Code is installed. Then ask your agent to distill
-the project; Claude Code it can start for you. In a chat app, use the skill from the hub's
+them read, and `~/.claude/skills` when Claude Code is installed. Then it offers to start your
+coding agent on it. In a chat app, use the skill from the hub's
 publish page instead.
+
+Both start Claude Code unless you pick another agent with `--agent codex` (OpenAI Codex) or
+`--agent vibe` (Mistral Vibe). The agent has to be installed; otherwise buildfrom prints the
+command to start it later.
 
 `publish` signs your terminal in through the browser the first time (`buildfrom login`), checks the
 idea, and asks only where there's a choice: the version, optional files, and anything that looks
