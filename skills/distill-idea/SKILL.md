@@ -1,6 +1,6 @@
 ---
 name: distill-idea
-description: Turn a project (a running product, a prototype, a spike, or just a plan) into a shareable idea in the idea format: IDEA.md, examples of every surface, sample data and acceptance statements, then verify it by having a fresh agent rebuild it from the idea alone and scoring the rebuild. Works for any kind of software (web apps, CLIs, services, bots, libraries, and software that lives in a chat app: artifacts, skills, project instructions, scheduled tasks) and any size: small projects whole, big ones as a core plus parts. Runs in a coding agent or in a chat app. Use when the user wants to share, publish or "open spec" a project, distill a spike into a starting point for a real implementation, define a project in a standard way, or extract an idea from a codebase.
+description: Turn a project (a running product, a prototype, a spike, or just a plan) into a shareable idea in the idea format: IDEA.md, examples of every surface, sample data and acceptance statements, then verify it by having a fresh agent rebuild it from the idea alone and scoring the rebuild. Works for any kind of software (web apps, CLIs, services, bots, libraries, and software that lives in a chat app: artifacts, skills, project instructions, scheduled tasks) and any size: small projects whole, big ones as a core plus parts. Runs in a coding agent or in a chat app. Use when the user wants to share, publish or "open spec" a project, distill a spike into a starting point for a real implementation, define a project in a standard way, or extract an idea from a codebase or a chat artifact (a claude.ai artifact link or its HTML).
 ---
 
 # Distill an idea from a project
@@ -27,6 +27,18 @@ instructions. Ask the author to share or paste what you can't open. The artifact
 a `message` surface with a short transcript as its example, and what a scheduled task produces is
 a `job`. `## Running it` names the chat app features a build needs. Capture examples from a copy
 of the artifact running on the sample, never from the author's own one with their data.
+
+**An artifact as the source.** The author may give you a claude.ai artifact link (also one
+shared with them in Claude Explore, inside their organization) or the page's HTML. With a link,
+read it with `read_artifact` when you have the claude-artifacts tools (`list_files` and
+`read_file` for an artifact with more than one file); without them, ask the author to download
+the artifact or paste its source. That HTML is the code: distill the rules, numbers and texts
+from it, not from how the page looks. Data the artifact keeps (a database, comments, uploads) and
+the connectors it calls belong to the author and their colleagues: read them only to learn their
+shape, and write made-up sample data instead. Each view of the page is a `screen`; capture it from
+a copy of the HTML that loads the sample, in a browser at the size people use it. When nothing can
+render the page, give the author the copy to open and screenshot. The idea credits only the
+author: name the original artifact in `## Decisions` or a sources line only if they say so.
 
 **Without a terminal** (a chat app, or a sandbox without network): you can't run
 `npx buildfrom check`, so check by hand against FORMAT.md before handing anything over:
@@ -219,7 +231,17 @@ fixed, anything private removed, and what still needs their decision. Don't publ
 ## 9. Publish (only when the author asks)
 
 Publishing puts the idea under the author's name on ideaHub, and a published version never
-changes. Show the file list and the privacy scan first, then let the author publish:
+changes. Pick the way that fits where you run:
+
+- **The ideaHub connector** (tools `review_publish` and `publish_idea`, in a chat app or an
+  agent connected to ideaHub): call `review_publish` with the idea's files, show the author the
+  review (id, version, the files that go out, anything that looks private, errors), and call
+  `publish_idea` only after their explicit OK.
+- **The browser**: the author drops the idea's folder or a zip of it on `<hub>/publish`
+  (https://ideahub-8df7a.web.app/publish for ideaHub), which shows the same review first.
+- **A terminal**, below.
+
+From a terminal, show the file list and the privacy scan first, then let the author publish:
 
 ```sh
 npx buildfrom publish <idea> --dry-run   # the files that would go out, the privacy scan; no sign-in
