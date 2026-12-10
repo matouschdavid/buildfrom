@@ -49,7 +49,7 @@ Give the author the files to download and the folder they go in (`<name>/IDEA.md
 `files/`). Step 7 then runs in new chats the author starts (see "In a chat app without subagents").
 
 **Nothing is published unless the author asks.** The skill ends with files and a report; step 9
-publishes to an ideaHub only on the author's explicit request.
+publishes to a buildfrom hub only on the author's explicit request.
 
 ## 0. Scope, level and origin
 
@@ -257,15 +257,15 @@ fixed, anything private removed, and what still needs their decision. Don't publ
 
 ## 9. Publish (only when the author asks)
 
-Publishing puts the idea under the author's name on ideaHub, and a published version never
+Publishing puts the idea under the author's name on buildfrom.dev, and a published version never
 changes. Pick the way that fits where you run:
 
-- **The ideaHub connector** (tools `review_publish` and `publish_idea`, in a chat app or an
-  agent connected to ideaHub): call `review_publish` with the idea's files, show the author the
+- **The buildfrom connector** (tools `review_publish` and `publish_idea`, in a chat app or an
+  agent connected to buildfrom.dev): call `review_publish` with the idea's files, show the author the
   review (id, version, the files that go out, anything that looks private, errors), and call
   `publish_idea` only after their explicit OK.
 - **The browser**: the author drops the idea's folder or a zip of it on `<hub>/publish`
-  (https://ideahub-8df7a.web.app/publish for ideaHub), which shows the same review first.
+  (https://buildfrom.dev/publish), which shows the same review first.
 - **A terminal**, below.
 
 From a terminal, show the file list and the privacy scan first, then let the author publish:

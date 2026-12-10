@@ -3,7 +3,7 @@
 Share ideas for software, and build your own version of someone else's with your coding agent.
 An idea describes software well enough for an agent to rebuild it: what it does, the rules it
 follows, an example of every screen and command, sample data, and checks a build must pass.
-No code to fork. Browse them on [ideaHub](https://ideahub-8df7a.web.app).
+No code to fork. Browse them on [buildfrom.dev](https://buildfrom.dev).
 
 ```sh
 npx buildfrom <author>/<name>     # answer the idea's questions, then build it with Claude Code
@@ -12,13 +12,13 @@ npx buildfrom publish             # publish it under your GitHub handle
 ```
 
 `buildfrom <author>/<name>` asks what the idea asks (its parameters and options, a new project or the one you're in),
-shows the secrets and outside changes a build involves, writes the idea to `ideahub/<name>/` with a
+shows the secrets and outside changes a build involves, writes the idea to `buildfrom/<name>/` with a
 `PROMPT.md` that carries your answers, checks the files against the published hash, and offers to
 start Claude Code.
 
 `distill` puts the skill where coding agents look for skills: `~/.agents/skills`, which most of
 them read, and `~/.claude/skills` when Claude Code is installed. Then ask your agent to distill
-the project; Claude Code it can start for you. In a chat app, use the skill from ideaHub's
+the project; Claude Code it can start for you. In a chat app, use the skill from the hub's
 publish page instead.
 
 `publish` signs your terminal in through the browser the first time (`buildfrom login`), checks the

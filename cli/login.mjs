@@ -2,7 +2,7 @@
 // with GitHub, the terminal gets its own token. Nothing to copy.
 import { spawn } from "node:child_process";
 import { platform } from "node:os";
-import { api, saveCredentials, credentials, HubError } from "./hub.mjs";
+import { api, saveCredentials, credentials, HubError, env, envVar } from "./hub.mjs";
 import { c } from "./ask.mjs";
 
 // On Windows not explorer.exe: it can drop the ?code= part, and the page then asks for the code.
@@ -16,7 +16,7 @@ export async function login(hub, { quiet = false } = {}) {
   if (!res.ok) throw new HubError(`${hub} doesn't offer terminal sign-in (${res.status})`);
   const d = await res.json();
   console.log(`\nOpen ${c.bold(d.verification_uri_complete)} and allow this code:  ${c.bold(d.user_code)}`);
-  if (!process.env.IDEAHUB_NO_BROWSER) { console.log(c.dim("(opening your browser…)")); openBrowser(d.verification_uri_complete); }
+  if (!env("NO_BROWSER")) { console.log(c.dim("(opening your browser…)")); openBrowser(d.verification_uri_complete); }
   const until = Date.now() + d.expires_in * 1000;
   while (Date.now() < until) {
     await new Promise((r) => setTimeout(r, d.interval * 1000));
@@ -38,7 +38,7 @@ export async function signedIn(hub) {
   if (saved?.token) {
     const r = await api(hub, "/api/me", { token: saved.token });
     if (r.ok) return { token: saved.token, handle: (await r.json()).handle };
-    if (process.env.IDEAHUB_TOKEN) throw new HubError("IDEAHUB_TOKEN isn't valid on this hub");
+    if (env("TOKEN")) throw new HubError(`${envVar("TOKEN")} isn't valid on this hub`);
   }
   console.log("You're not signed in to " + hub + " yet.");
   return login(hub, { quiet: true });

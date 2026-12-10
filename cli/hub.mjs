@@ -3,16 +3,22 @@ import { readFileSync, writeFileSync, mkdirSync, chmodSync, existsSync } from "n
 import { join } from "node:path";
 import { homedir } from "node:os";
 
-export const DEFAULT_HUB = "https://ideahub-8df7a.web.app";
+export const DEFAULT_HUB = "https://buildfrom.dev";
 const DIR = join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "buildfrom");
 const FILE = join(DIR, "credentials.json");
 
-export const hubUrl = (opt) => (opt || process.env.IDEAHUB_URL || DEFAULT_HUB).replace(/\/$/, "");
+// BUILDFROM_URL, BUILDFROM_TOKEN, BUILDFROM_NO_BROWSER; the IDEAHUB_* names from before the rename still work.
+export const envVar = (name) => process.env[`BUILDFROM_${name}`] ? `BUILDFROM_${name}` : process.env[`IDEAHUB_${name}`] ? `IDEAHUB_${name}` : null;
+export const env = (name) => { const v = envVar(name); return v ? process.env[v] : undefined; };
+
+export const hubUrl = (opt) => (opt || env("URL") || DEFAULT_HUB).replace(/\/$/, "");
 
 const readAll = () => { try { return JSON.parse(readFileSync(FILE, "utf8")); } catch { return {}; } };
+const OLD_HUB = "https://ideahub-8df7a.web.app"; // the address before buildfrom.dev; it serves the same accounts
 export function credentials(hub) {
-  if (process.env.IDEAHUB_TOKEN) return { token: process.env.IDEAHUB_TOKEN };
-  return readAll()[hub];
+  if (env("TOKEN")) return { token: env("TOKEN") };
+  const all = readAll();
+  return all[hub] ?? (hub === DEFAULT_HUB ? all[OLD_HUB] : undefined);
 }
 export function saveCredentials(hub, value) {
   mkdirSync(DIR, { recursive: true, mode: 0o700 });

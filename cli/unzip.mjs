@@ -1,4 +1,4 @@
-// Reads the zips ideaHub serves (stored, not compressed): [{ name, data }].
+// Reads the zips the hub serves (stored, not compressed): [{ name, data }].
 export function unzip(buf) {
   const out = [];
   let i = 0;

@@ -37,7 +37,7 @@ when an example shows them; build what a real implementation needs instead.`,
 
 // dir: where the idea's files are; show: how paths appear in the prompt (default: under dir;
 // "" for paths relative to the prompt, as in a downloaded bundle).
-// answers: what the user already said in `ideahub get`: { params: {k: v}, options: {k: bool},
+// answers: what the user already said in `buildfrom get`: { params: {k: v}, options: {k: bool},
 // project: "new" | "existing" }. The prompt then hands them over instead of asking.
 export function compose(md, { dir, hash, show, answers }) {
   const { meta, body } = parse(md);

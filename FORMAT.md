@@ -361,10 +361,10 @@ with `license: proprietary`:
 node tools/check-idea.mjs ideas/ana/standup    # structure for the level, examples, assets, sample
 node compose.mjs ana/standup > prompt.md        # the bootstrap prompt
 node tools/schema-from-sample.mjs files/sample.json > files/sample.schema.json   # a draft schema
-node tools/publish.mjs ideas/ana/standup --hub <url>   # publish to an ideaHub (needs IDEAHUB_TOKEN)
+node tools/publish.mjs ideas/ana/standup --hub <url>   # publish to a hub (needs BUILDFROM_TOKEN)
 ```
 
-An ideaHub (`hub/`) stores published versions: it runs the same check (but never an idea's
+A hub (such as buildfrom.dev) stores published versions: it runs the same check (but never an idea's
 `sample.check.mjs`), requires the id's author to be the publisher's handle, and refuses a
 version that exists or is older than the latest. Ideas never include `distill-notes.md`.
 

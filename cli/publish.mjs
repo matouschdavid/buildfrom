@@ -95,7 +95,7 @@ export async function publish(hub, dirArg, flags = {}) {
   const files = [...chosen].sort();
 
   // Check exactly what goes out: the chosen files, copied to a folder of their own.
-  const stage = mkdtempSync(join(tmpdir(), "ideahub-publish-"));
+  const stage = mkdtempSync(join(tmpdir(), "buildfrom-publish-"));
   try {
     for (const f of files) { mkdirSync(dirname(join(stage, f)), { recursive: true }); copyFileSync(join(dir, f), join(stage, f)); }
     const errors = await check(stage);

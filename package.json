@@ -1,7 +1,7 @@
 {
   "name": "buildfrom",
-  "version": "0.5.2",
-  "description": "Build your own version of someone's software from their idea on ideaHub, with your coding agent. Distill and publish yours.",
+  "version": "0.6.0",
+  "description": "Build your own version of someone's software from their idea on buildfrom.dev, with your coding agent. Distill and publish yours.",
   "type": "module",
   "bin": {
     "buildfrom": "bin/buildfrom.mjs"
@@ -19,7 +19,7 @@
   "engines": {
     "node": ">=22"
   },
-  "homepage": "https://ideahub-8df7a.web.app",
+  "homepage": "https://buildfrom.dev",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/matouschdavid/buildfrom.git"

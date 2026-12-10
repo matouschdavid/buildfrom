@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Publishes an idea folder to an ideaHub.
-// Usage: IDEAHUB_TOKEN=ih_… node tools/publish.mjs <idea dir> [--hub http://localhost:4280] [--dry-run] [--yes]
+// Publishes an idea folder to a buildfrom hub.
+// Usage: BUILDFROM_TOKEN=ih_… node tools/publish.mjs <idea dir> [--hub http://localhost:4280] [--dry-run] [--yes]
 // Runs the format's checks, leaves out distill-notes.md and dotfiles, and stops when text files
 // contain paths from this machine or email addresses (--yes publishes anyway).
 import { readFileSync } from "node:fs";
@@ -38,7 +38,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const dirArg = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--hub");
   if (!dirArg) { console.error("usage: node tools/publish.mjs <idea dir> [--hub <url>] [--dry-run] [--yes]"); process.exit(2); }
   const dir = resolve(dirArg);
-  const hub = (opt("--hub") ?? process.env.IDEAHUB_URL ?? "http://localhost:4280").replace(/\/$/, "");
+  const hub = (opt("--hub") ?? process.env.BUILDFROM_URL ?? process.env.IDEAHUB_URL ?? "http://localhost:4280").replace(/\/$/, "");
 
   const errors = await check(dir);
   if (errors.length) { console.error("The idea fails its checks:"); for (const e of errors) console.error(`- ${e}`); process.exit(1); }
@@ -55,8 +55,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   if (flag("--dry-run")) { for (const f of files) console.log(`  ${f}`); console.log("Dry run: nothing published."); process.exit(0); }
 
-  const token = process.env.IDEAHUB_TOKEN;
-  if (!token) { console.error(`No IDEAHUB_TOKEN. Create one at ${hub}/account.`); process.exit(1); }
+  const token = process.env.BUILDFROM_TOKEN ?? process.env.IDEAHUB_TOKEN;
+  if (!token) { console.error(`No BUILDFROM_TOKEN. Create one at ${hub}/account.`); process.exit(1); }
   const res = await fetch(`${hub}/api/publish`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },

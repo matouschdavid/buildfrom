@@ -63,8 +63,10 @@ export async function get(hub, ref, flags = {}) {
   for (const a of actions) console.log(`    - ${a.key}: ${a.value}`);
   console.log(c.dim("  Your agent asks before doing any of these."));
 
-  // The idea goes to <project>/ideahub/<name>/, next to whatever gets built.
-  const rel = `ideahub/${name}`;
+  // The idea goes to <project>/buildfrom/<name>/, next to whatever gets built. A project that already
+  // has it in ideahub/<name>/ (from versions before 0.6) keeps it there, so a newer version replaces it.
+  const legacy = existsSync(join(project, "ideahub", name));
+  const rel = `${legacy ? "ideahub" : "buildfrom"}/${name}`, lockFile = legacy ? "ideahub.json" : "buildfrom.json";
   const target = join(project, rel);
   if (existsSync(target) && readdirSync(target).length) {
     if (!(await confirm(`${relative(cwd, target) || target} exists. Replace it?`, false))) { close(); return null; }
@@ -77,11 +79,11 @@ export async function get(hub, ref, flags = {}) {
   const hash = hashOf(target);
   if (hash !== row.hash) throw new HubError(`The files don't match ${author}/${name}@${row.version}#${row.hash} (got #${hash}). Not using them.`);
   writeFileSync(join(target, "PROMPT.md"), compose(md, { dir: target, show: rel, hash, answers }));
-  writeFileSync(join(target, "ideahub.json"), JSON.stringify({ ref: `${author}/${name}@${row.version}#${hash}`, url: `${hub}/${author}/${name}/v/${row.version}`, answers, fetched_at: new Date().toISOString() }, null, 2) + "\n");
+  writeFileSync(join(target, lockFile), JSON.stringify({ ref: `${author}/${name}@${row.version}#${hash}`, url: `${hub}/${author}/${name}/v/${row.version}`, answers, fetched_at: new Date().toISOString() }, null, 2) + "\n");
 
   const where = relative(cwd, project) || ".";
   const ask = `Build this from ${rel}/PROMPT.md`;
-  console.log(`\n${c.green("✔")} ${relative(cwd, target) || target}: PROMPT.md, ${entries.length} files, ideahub.json`);
+  console.log(`\n${c.green("✔")} ${relative(cwd, target) || target}: PROMPT.md, ${entries.length} files, ${lockFile}`);
   console.log(`  Start building:  ${where === "." ? "" : `cd ${where} && `}claude "${ask}"`);
   const hasClaude = spawnSync("claude", ["--version"], { stdio: "ignore" }).status === 0;
   const start = flags.start ?? (hasClaude && (await confirm("Start Claude Code now?", true)));
