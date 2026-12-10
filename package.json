@@ -1,6 +1,6 @@
 {
   "name": "buildfrom",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Build your own version of someone's software from their idea on ideaHub, with your coding agent. Distill and publish yours.",
   "type": "module",
   "bin": {

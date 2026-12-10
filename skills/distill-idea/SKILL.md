@@ -46,7 +46,7 @@ author: name the original artifact in `## Decisions` or a sources line only if t
 values from FORMAT.md's lists), and exactly the sections the level asks for in
 the order of FORMAT.md's table (every level has `## Decisions`; `## Beyond the core` only a core).
 Give the author the files to download and the folder they go in (`<name>/IDEA.md`, `examples/`,
-`files/`).
+`files/`). Step 7 then runs in new chats the author starts (see "In a chat app without subagents").
 
 **Nothing is published unless the author asks.** The skill ends with files and a report; step 9
 publishes to an ideaHub only on the author's explicit request.
@@ -218,6 +218,33 @@ Skip for a sketch.
    trial folder. Stop when acceptance passes and the surfaces match, or after three rounds.
 6. Write `verified: <version>, <date>, <whole|core>, acceptance <passed>/<total>, <rounds>
    rebuilds` and keep the reports in `rebuilds/`.
+
+**In a chat app without subagents** (the Claude app, ChatGPT, any agent that can't start a fresh
+one), new chats are the fresh agents and the author carries the files between them. Don't rebuild
+or score in this chat: you have seen the original.
+
+1. Write two briefs next to the idea, `rebuilds/REBUILD.md` and `rebuilds/SCORE.md`, filled in.
+   `REBUILD.md` is the brief from point 2 with these changes: the inputs are `IDEA.md` and every
+   file it lists, uploaded with the brief; build in the chat's code sandbox (a web page as an
+   artifact or one HTML file, a CLI or service as files with tests run there); nobody answers
+   questions, so use the answers given. It ends by giving back the rebuild's files, its test
+   output, `GUESSES.md` and the report. `SCORE.md` is the brief from point 4: the inputs are
+   `## Acceptance`, the original examples and what the rebuild chat gave back.
+2. Tell the author, step by step:
+   - Start a new chat, outside any project that holds the original, with memory off or paused
+     for it, so it knows nothing of this one.
+   - Upload `rebuilds/REBUILD.md`, `IDEA.md`, `examples/` and `files/`, and send "Follow
+     REBUILD.md". Save everything it gives back into `rebuilds/round-<n>/`. Screens it can't
+     show: open the rebuild and take the screenshots at the size of the originals.
+   - Start a second new chat the same way. Upload `rebuilds/SCORE.md`, `IDEA.md`, `examples/`
+     and `rebuilds/round-<n>/`, send "Follow SCORE.md", and bring its answer back here.
+3. Fold back as in point 5, one round folder each time. A surface that couldn't run in the
+   sandbox is scored from the code and the tests: say so in the report, and never count
+   `can't tell` as passed.
+
+The dry run (point 1) works the same way: one new chat with the idea, asked for questions, a
+plan, guesses and conflicts instead of a build. If you can start fresh agents yourself, use
+points 1–6 as written.
 
 Stop the servers you started. A server a subagent started may be hidden from you by the sandbox:
 give the user the port and the command to stop it.
