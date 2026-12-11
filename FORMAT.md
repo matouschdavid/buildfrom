@@ -79,7 +79,7 @@ form: [cli]                       # how it is used, from the list below (1–3)
 topics: [developer-tools, team-rituals]   # what it is for, from the list below (1–5)
 audience: [personal, team]        # who uses it, from the list below (1–3)
 extends: []                       # ideas this one adds to, as author/name@version
-connects-to: [git, linear]        # outside services the user must bring
+connects-to: [git, linear]        # outside services the user must bring; [] when none
 params:                           # what the agent asks the user before building
   - tracker: Which issue tracker, if any (Linear, Jira, GitHub Issues, none)
 options:                          # optional features, built only if the user says yes
@@ -103,8 +103,9 @@ changes: Adds the weekly view and a Slack option   # optional: what this version
 
 Required for every level: `spec`, `id`, `version`, `title`, `summary`, `author`, `license`,
 `level`, `origin`, `form`, `topics`, `audience`. Required for `whole` and `core`: `surfaces`,
-plus `sample` when the software reads data. An `idea/0.5` idea is still valid without `form`,
-`topics` and `audience`.
+`connects-to` and `secrets` (`[]` when none), plus `sample` when the software reads data. A
+sketch should write `connects-to` and `secrets` too: left out, a hub shows them as not declared,
+and the checker warns. An `idea/0.5` idea is still valid without `form`, `topics` and `audience`.
 
 ### Finding an idea
 

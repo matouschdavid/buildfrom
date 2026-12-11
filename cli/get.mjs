@@ -58,7 +58,7 @@ export async function get(hub, ref, flags = {}) {
   if (!md) throw new HubError("The download has no IDEA.md.");
   const { meta } = parse(md);
 
-  console.log(`\n${c.bold(`${meta.title} ${row.version}`)} · ${meta.level} · ${meta.verified ? `verified ${meta.verified.split(",").slice(0, 4).join(",")}` : "not verified by a rebuild"}`);
+  console.log(`\n${c.bold(`${meta.title} ${row.version}`)} · ${meta.level} · ${authorVerified(meta.verified, row.version)}`);
   console.log(c.dim(meta.summary));
   console.log(c.dim(`${hub}/${author}/${name}\n`));
 
@@ -105,4 +105,11 @@ export async function get(hub, ref, flags = {}) {
   close();
   if (start && has) await startAgent(agent, ask, project);
   return { project, target, ref: `${author}/${name}@${row.version}#${hash}` };
+}
+
+// The hub's wording (Author-verified): the author's own rebuild, not a check buildfrom ran.
+function authorVerified(verified, version) {
+  if (!verified) return "not author-verified";
+  const at = verified.split(",")[0].trim(), score = verified.match(/acceptance\s+(\d+)\/(\d+)/);
+  return `Author-verified: a fresh agent rebuilt it${score ? `, ${score[1]}/${score[2]}` : ""}${at === version ? "" : ` (at ${at})`}`;
 }

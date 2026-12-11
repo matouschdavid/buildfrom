@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { join, resolve, extname } from "node:path";
 import { homedir } from "node:os";
-import { check, parse, publishedFiles } from "./idea.mjs";
+import { check, parse, publishedFiles, warnings } from "./idea.mjs";
 
 const TEXT = new Set([".md", ".txt", ".json", ".mjs", ".js", ".ts", ".csv", ".yaml", ".yml", ".html", ".svg", ".log", ".sh", ".css", ""]);
 
@@ -43,6 +43,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const errors = await check(dir);
   if (errors.length) { console.error("The idea fails its checks:"); for (const e of errors) console.error(`- ${e}`); process.exit(1); }
   const { meta } = parse(readFileSync(join(dir, "IDEA.md"), "utf8"));
+  for (const w of warnings(meta)) console.error(`warning: ${w}`);
   const files = publishedFiles(dir);
   const findings = privacyFindings(dir, files);
   const bytes = files.reduce((n, f) => n + readFileSync(join(dir, f)).length, 0);

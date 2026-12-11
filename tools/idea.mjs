@@ -33,6 +33,9 @@ export const SECTIONS = [
 ];
 const NAMES = SECTIONS.map(([n]) => n);
 const REQUIRED_META = ["spec", "id", "version", "title", "summary", "author", "license", "level", "origin"];
+// Lists a reader needs to see even when empty: left out, a hub can't tell "none" from "not declared".
+// Required for whole and core; a sketch without them only gets a warning.
+export const DECLARED = ["connects-to", "secrets"];
 
 export function requiredSections(meta) {
   return SECTIONS.filter(([, need]) => need.includes(meta.level) || (need.includes("spike") && meta.origin === "spike" && meta.level !== "sketch")).map(([n]) => n);
@@ -138,6 +141,12 @@ export function setChanges(md, note) {
   return md.replace(/^changes: .*\n/m, "");
 }
 
+// What a sketch should still fix, as strings: it passes without these, but readers see "not declared".
+export function warnings(meta) {
+  if (meta.level === "whole" || meta.level === "core") return []; // check() fails these instead
+  return DECLARED.filter((k) => meta[k] === undefined).map((k) => `frontmatter: no ${k}, so readers see "not declared" (write ${k}: [] when none)`);
+}
+
 // Every problem with an idea folder, as strings. Empty means it passes.
 // runSampleCheck: false skips files/sample.check.mjs (the author's code), as a server must.
 export async function check(dir, { runSampleCheck = true } = {}) {
@@ -165,6 +174,7 @@ export async function check(dir, { runSampleCheck = true } = {}) {
   if (meta["sample-now"] && Number.isNaN(Date.parse(meta["sample-now"]))) errors.push("frontmatter: sample-now is not a date");
   const full = meta.level === "whole" || meta.level === "core";
   if (full && !meta.surfaces?.length) errors.push(`frontmatter: a ${meta.level} idea lists its surfaces`);
+  if (full) for (const k of DECLARED) if (meta[k] === undefined) errors.push(`frontmatter: missing ${k} (write ${k}: [] when none)`);
 
   const found = [...body.matchAll(/^## (.+)$/gm)].map((x) => x[1].trim());
   for (const f of found) if (!NAMES.includes(f)) errors.push(`section "${f}" is not in the format`);

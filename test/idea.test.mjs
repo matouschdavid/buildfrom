@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { check } from "../tools/idea.mjs";
+import { check, warnings, parse } from "../tools/idea.mjs";
 
 const sketch = (spec, extra = "") => `---
 spec: ${spec}
@@ -51,4 +51,15 @@ test("values must come from the lists, within each field's limit", async () => {
   assert.match(errors[2], /audience everyone is not one of/);
   // checked on idea/0.5 too, when an author already adds them
   assert.match((await errorsOf(sketch("idea/0.5", "topics: [standups]\n")))[0] ?? "", /topics standups/);
+});
+
+test("whole and core ideas declare connects-to and secrets, [] when none; a sketch only gets a warning", async () => {
+  const whole = (extra) => sketch("idea/0.5", extra).replace("level: sketch", "level: whole");
+  const undeclared = (errors) => errors.filter((e) => /missing (connects-to|secrets)/.test(e));
+  assert.equal(undeclared(await errorsOf(whole(""))).length, 2);
+  assert.deepEqual(undeclared(await errorsOf(whole("connects-to: []\nsecrets: []\n"))), []);
+  assert.deepEqual(undeclared(await errorsOf(whole("connects-to: [github]\nsecrets:\n  - TOKEN: read-only\n"))), []);
+  assert.deepEqual(await errorsOf(sketch("idea/0.5")), []);
+  assert.equal(warnings(parse(sketch("idea/0.5")).meta).length, 2);
+  assert.deepEqual(warnings(parse(sketch("idea/0.5", "connects-to: []\nsecrets: []\n")).meta), []);
 });
