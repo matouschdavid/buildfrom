@@ -1,7 +1,8 @@
 {
   "name": "buildfrom",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Build your own version of someone's software from their idea on buildfrom.dev, with your coding agent. Distill and publish yours.",
+  "keywords": ["spec", "spec-driven", "agent", "coding-agent", "claude-code", "codex", "mcp", "idea", "prompt"],
   "type": "module",
   "bin": {
     "buildfrom": "bin/buildfrom.mjs"

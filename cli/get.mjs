@@ -9,18 +9,37 @@ import { api, HubError } from "./hub.mjs";
 import { unzip } from "./unzip.mjs";
 import { text, confirm, choose, c, close } from "./ask.mjs";
 import { agentOf, installed, commandLine, start as startAgent } from "./agents.mjs";
+import { example, didYouMean } from "./suggest.mjs";
 
 const REF = /^([a-z0-9][a-z0-9-]*)\/([a-z0-9][a-z0-9-]*)(?:@(\d+\.\d+\.\d+))?$/;
 const defaultOn = (description) => /default[:\s]+(yes|on)\b/i.test(description);
+
+// What the idea says it needs from outside the project. A list the idea leaves out is "not
+// declared", which isn't the same as "none" ([]).
+export function needs(meta, picked = () => true) {
+  const section = (label, list, show) => {
+    const lines = [`  ${label.padEnd(22)}${!list ? "not declared" : list.length ? "" : "none"}`];
+    for (const x of list ?? []) lines.push(`    - ${show(x)}`);
+    return lines;
+  };
+  const services = meta["connects-to"], secrets = meta.secrets?.filter(picked), actions = meta.actions?.filter(picked);
+  return [
+    ...section("Services it needs:", services, (s) => s),
+    ...section("Secrets it will use:", secrets, (s) => `${s.key}: ${s.value}`),
+    ...section("Outside changes:", actions, (a) => `${a.key}: ${a.value}`),
+    ...(secrets?.length || actions?.length ? [c.dim("  Your agent asks before doing any of these.")] : []),
+  ];
+}
 
 // flags: { dir, params: {k: v}, options: {k: bool}, existing, start, agent }
 export async function get(hub, ref, flags = {}) {
   const m = String(ref ?? "").match(REF);
   if (!m) throw new HubError("usage: buildfrom <author>/<name>[@version]");
   const [, author, name, wanted] = m;
+  if (author === "example") { close(); console.log(await example(hub, `${author}/${name}`)); return null; }
   const agent = agentOf(flags.agent);
   const vr = await api(hub, `/api/ideas/${author}/${name}`);
-  if (vr.status === 404) throw new HubError(`There's no idea ${author}/${name} on ${hub}.`);
+  if (vr.status === 404) throw new HubError(`There's no idea ${author}/${name} on ${hub}.\n${await didYouMean(hub, `${author}/${name}`)}`);
   const versions = await vr.json();
   const row = wanted ? versions.find((v) => v.version === wanted) : versions[0];
   if (!row) throw new HubError(`${author}/${name} has no version ${wanted}. Published: ${versions.map((v) => v.version).join(", ")}`);
@@ -57,12 +76,7 @@ export async function get(hub, ref, flags = {}) {
   for (const p of meta.params ?? []) answers.params[p.key] = flags.params?.[p.key] ?? (await text(`${p.value} ${c.dim(`[${p.key}]`)}`));
   for (const o of meta.options ?? []) answers.options[o.key] = flags.options?.[o.key] ?? (await confirm(`Include ${o.key}? ${c.dim(o.value)}`, defaultOn(o.value)));
   const picked = (x) => { const opt = String(x.value).match(/\[option: ([\w-]+)\]/)?.[1]; return !opt || answers.options[opt]; };
-  const secrets = (meta.secrets ?? []).filter(picked), actions = (meta.actions ?? []).filter(picked);
-  console.log(`  Secrets it will use:  ${secrets.length ? "" : "none"}`);
-  for (const s of secrets) console.log(`    - ${s.key}: ${s.value}`);
-  console.log(`  Outside changes:      ${actions.length ? "" : "none"}`);
-  for (const a of actions) console.log(`    - ${a.key}: ${a.value}`);
-  console.log(c.dim("  Your agent asks before doing any of these."));
+  for (const l of needs(meta, picked)) console.log(l);
 
   // The idea goes to <project>/buildfrom/<name>/, next to whatever gets built. A project that already
   // has it in ideahub/<name>/ (from versions before 0.6) keeps it there, so a newer version replaces it.
