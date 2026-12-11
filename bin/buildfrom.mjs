@@ -70,9 +70,10 @@ try {
     }
     case "check": {
       if (!rest[0]) fail("usage: buildfrom check <idea folder>", 2);
-      const { check } = await import("../tools/idea.mjs");
+      const { check, warnings, parse } = await import("../tools/idea.mjs");
       const errors = await check(resolve(rest[0]));
       if (errors.length) fail(`${errors.length} problem${errors.length === 1 ? "" : "s"}:\n${errors.map((e) => `- ${e}`).join("\n")}`);
+      for (const w of warnings(parse(readFileSync(join(resolve(rest[0]), "IDEA.md"), "utf8")).meta)) console.log(`warning: ${w}`);
       console.log("ok");
       break;
     }

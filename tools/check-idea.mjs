@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Checks an idea folder against the format (v0.5). Usage: node tools/check-idea.mjs <idea dir>
-import { resolve } from "node:path";
-import { check } from "./idea.mjs";
+// Checks an idea folder against the format (v0.6; v0.5 still passes). Usage: node tools/check-idea.mjs <idea dir>
+import { readFileSync } from "node:fs";
+import { resolve, join } from "node:path";
+import { check, warnings, parse } from "./idea.mjs";
 
 const dir = process.argv[2];
 if (!dir) { console.error("usage: node tools/check-idea.mjs <idea dir>"); process.exit(2); }
@@ -11,4 +12,5 @@ if (errors.length) {
   for (const e of errors) console.error(`- ${e}`);
   process.exit(1);
 }
+for (const w of warnings(parse(readFileSync(join(resolve(dir), "IDEA.md"), "utf8")).meta)) console.log(`warning: ${w}`);
 console.log("ok");

@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdtempSync, mkdirSync, copyFileSync, rmSync } from "node:fs";
 import { join, resolve, relative, dirname } from "node:path";
 import { tmpdir } from "node:os";
-import { parse, check, publishedFiles, requiredFiles, isNewer, nextVersion, setField, setChanges } from "../tools/idea.mjs";
+import { parse, check, warnings, publishedFiles, requiredFiles, isNewer, nextVersion, setField, setChanges } from "../tools/idea.mjs";
 import { privacyFindings } from "../tools/publish.mjs";
 import { api, HubError } from "./hub.mjs";
 import { signedIn } from "./login.mjs";
@@ -71,7 +71,7 @@ export async function publish(hub, dirArg, flags = {}) {
   const rebuilds = all.filter((f) => f.startsWith("rebuilds/"));
   const others = all.filter((f) => !required.has(f) && !f.startsWith("rebuilds/"));
   const chosen = new Set(required);
-  if (rebuilds.length && (await confirm(`Include the rebuild reports? ${c.dim(`(${rebuilds.length} files, how the idea was verified)`)}`, true))) rebuilds.forEach((f) => chosen.add(f));
+  if (rebuilds.length && (await confirm(`Include the rebuild reports? ${c.dim(`(${rebuilds.length} files, how the author verified the idea)`)}`, true))) rebuilds.forEach((f) => chosen.add(f));
   for (const f of others) {
     const mentioned = md.includes(f);
     if (await confirm(`${f} ${mentioned ? "is mentioned in IDEA.md" : "isn't mentioned in IDEA.md"}. Include it?`, mentioned)) chosen.add(f);
@@ -106,6 +106,7 @@ export async function publish(hub, dirArg, flags = {}) {
     rmSync(stage, { recursive: true, force: true });
   }
 
+  for (const w of warnings(meta)) console.log(c.dim(`  Warning: ${w}`));
   const bytes = files.reduce((n, f) => n + statSync(join(dir, f)).size, 0);
   console.log(`\n  ${files.length} files · ${(bytes / 1048576).toFixed(1)} MB → ${c.bold(`${id}@${version}`)} on ${hub}`);
   console.log(c.dim("  Never published: distill-notes.md, dotfiles"));

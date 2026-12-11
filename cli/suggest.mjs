@@ -42,7 +42,7 @@ export async function example(hub, ref) {
   if (three.length) {
     lines.push("", "Try a real one:");
     const width = Math.max(...three.map((i) => i.id.length));
-    for (const i of three) lines.push(`  ${self()} ${i.id.padEnd(width)}   ${i.title}${i.verified ? " · verified" : ""}`);
+    for (const i of three) lines.push(`  ${self()} ${i.id.padEnd(width)}   ${i.title}${i.verified ? " · Author-verified" : ""}`);
   }
   lines.push("", `All ideas: ${browse(hub)}`);
   return lines.join("\n");
