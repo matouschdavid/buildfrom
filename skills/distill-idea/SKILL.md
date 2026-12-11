@@ -1,13 +1,15 @@
 ---
 name: distill-idea
-description: Turn a project (a running product, a prototype, a spike, or just a plan) into a shareable idea in the idea format: IDEA.md, examples of every surface, sample data and acceptance statements, then verify it by having a fresh agent rebuild it from the idea alone and scoring the rebuild. Works for any kind of software (web apps, CLIs, services, bots, libraries, and software that lives in a chat app: artifacts, skills, project instructions, scheduled tasks) and any size: small projects whole, big ones as a core plus parts. Runs in a coding agent or in a chat app. Use when the user wants to share, publish or "open spec" a project, distill a spike into a starting point for a real implementation, define a project in a standard way, or extract an idea from a codebase or a chat artifact (a claude.ai artifact link or its HTML).
+description: >-
+  Turn a project (a running product, a prototype, a spike, or just a plan) into a shareable idea in the idea format: IDEA.md, examples of every surface, sample data and acceptance statements, then verify it by having a fresh agent rebuild it from the idea alone and scoring the rebuild. Works for any kind of software (web apps, CLIs, services, bots, libraries, and software that lives in a chat app: artifacts, skills, project instructions, scheduled tasks) and any size: small projects whole, big ones as a core plus parts. Runs in a coding agent or in a chat app. Use when the user wants to share, publish or "open spec" a project, distill a spike into a starting point for a real implementation, define a project in a standard way, or extract an idea from a codebase or a chat artifact (a claude.ai artifact link or its HTML).
 ---
 
 # Distill an idea from a project
 
 The goal is an idea someone else's agent can build from: their version does what the original
 does, follows the same rules and starts from the same examples, and the idea is honest about how
-much it covers. The format is `FORMAT.md` (idea format v0.6) next to this skill; read it first.
+much it covers. The format is `FORMAT.md` (idea format v0.6) next to this skill; read it first
+(where the skill came without it: `npx buildfrom format`, or https://buildfrom.dev/format).
 The tools come with the `buildfrom` package: `npx buildfrom check | prompt | schema | publish`,
 when you can run commands.
 

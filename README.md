@@ -11,6 +11,27 @@ npx buildfrom distill             # install the distill-idea skill for your codi
 npx buildfrom publish             # publish it under your GitHub handle
 ```
 
+## Skills and the Claude Code plugin
+
+Two skills: `build-idea` finds an idea on buildfrom.dev and builds your version of it,
+`distill-idea` turns your project into an idea. For any agent that reads skills:
+
+```sh
+npx skills add matouschdavid/buildfrom
+```
+
+In Claude Code, the plugin brings both skills and the buildfrom connector (search, read, check and
+publish ideas from the agent):
+
+```sh
+claude plugin install buildfrom --marketplace matouschdavid/buildfrom
+```
+
+or inside Claude Code: `/plugin marketplace add matouschdavid/buildfrom`, then
+`/plugin install buildfrom@buildfrom`.
+
+## The command
+
 `buildfrom <author>/<name>` asks what the idea asks (its parameters and options, a new project or the one you're in),
 shows the secrets and outside changes a build involves, writes the idea to `buildfrom/<name>/` with a
 `PROMPT.md` that carries your answers, checks the files against the published hash, and offers to
