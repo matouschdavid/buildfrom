@@ -55,6 +55,7 @@ export async function distill({ start, hub, agent: id } = {}) {
   for (const p of places) await installSkill(p);
   console.log(`\nIn your coding agent, in your project: ask it to distill the project into an idea (the distill-idea skill).`);
   console.log(c.dim(`An agent that looks for skills elsewhere: copy the folder there. Chat apps: ${hub ?? "https://buildfrom.dev"}/skill/distill-idea.zip`));
+  console.log(c.dim(`Claude Code plugin (both skills and the buildfrom connector): claude plugin install buildfrom --marketplace matouschdavid/buildfrom`));
   const prompt = agent.skill("distill-idea");
   if (!installed(agent)) { close(); console.log(`  With ${agent.name}, in your project:  ${commandLine(agent, prompt)}`); return; }
   const go = start ?? (await confirm(`Start ${agent.name} here and distill ${c.bold(process.cwd().split(/[\\/]/).pop())}?`, true));

@@ -1,0 +1,32 @@
+{
+  "name": "buildfrom",
+  "description": "buildfrom.dev: share ideas for software, and build your own version of someone else's with your coding agent.",
+  "owner": {
+    "name": "David Matousch",
+    "url": "https://github.com/matouschdavid"
+  },
+  "plugins": [
+    {
+      "name": "buildfrom",
+      "source": "./",
+      "description": "Find an idea on buildfrom.dev and build your own version of it (build-idea), turn your own project into an idea (distill-idea), and the buildfrom connector to search, read, check and publish ideas.",
+      "homepage": "https://buildfrom.dev",
+      "repository": "https://github.com/matouschdavid/buildfrom",
+      "license": "MIT",
+      "keywords": [
+        "ideas",
+        "spec",
+        "spec-driven",
+        "skills",
+        "mcp"
+      ],
+      "category": "development",
+      "mcpServers": {
+        "buildfrom": {
+          "type": "http",
+          "url": "https://buildfrom.dev/mcp"
+        }
+      }
+    }
+  ]
+}
