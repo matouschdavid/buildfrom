@@ -88,7 +88,14 @@ try {
     case "format": process.stdout.write(readFileSync(join(PKG, "FORMAT.md"))); break;
     case "version": console.log(JSON.parse(readFileSync(join(PKG, "package.json"), "utf8")).version); break;
     case undefined: case "help": console.log(HELP); break;
-    default: fail(`Unknown command: ${cmd}\n\n${HELP}`, 2);
+    default: {
+      // A typo of a command, or a word meant as an idea (npx buildfrom Twig): say which, not the whole help.
+      const { closest, didYouMean, self } = await import("../cli/suggest.mjs");
+      const COMMANDS = ["get", "distill", "publish", "login", "whoami", "check", "prompt", "schema", "format", "version", "help"];
+      const near = !cmd.includes("/") && closest(cmd, COMMANDS);
+      if (near) fail(`${cmd} isn't a command. Did you mean:  ${self()} ${near}`, 2);
+      fail(`${cmd} isn't a command or an idea (ideas are author/name).\n${await didYouMean(hub, cmd)}\nAll commands:  ${self()} --help`, 2);
+    }
   }
   close();
 } catch (e) {
