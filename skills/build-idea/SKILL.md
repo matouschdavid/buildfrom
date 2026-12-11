@@ -18,13 +18,13 @@ Skip this when the user already named one (`author/name`, or a link
 - With the buildfrom connector (tools `search_ideas`, `get_idea`, `get_idea_file`): call
   `search_ideas` with a few words for what the user wants. Filters help: `form:cli`,
   `topic:dashboards`, `for:team`, `needs:slack`, `is:verified`.
-- Without it: `curl -s 'https://buildfrom.dev/api/ideas?q=<words>'` returns the same results as
-  JSON. The user can also look at `https://buildfrom.dev/browse?q=<words>`.
+- Without it: `curl -sG https://buildfrom.dev/api/ideas --data-urlencode 'q=<words>'` returns
+  the same results as JSON. The user can also look at `https://buildfrom.dev/browse?q=<words>`.
 
 Show the user the two or three best matches: title, `id`, one line of summary, its level (`sketch`
-is the thought only; `whole` and `core` were rebuilt from the idea and scored) and what it
-connects to. Let them pick; don't pick for them. If nothing fits, say so: building from scratch
-is fine, and a good result can become an idea later (the distill-idea skill).
+is the thought only; `whole` and `core` were rebuilt from the idea and scored). Let them pick;
+don't pick for them. If nothing fits, say so: building from scratch is fine, and a good result
+can become an idea later (the distill-idea skill).
 
 ## 2. Get it, with the user's answers
 
@@ -38,7 +38,8 @@ user every one of them before writing any code.
   (with `!` in Claude Code), since it is interactive, or ask them the questions and run it with
   the answers as flags: `npx buildfrom <author>/<name> --existing --no-start --param key=value
   --option key=on|off` (`--dir <folder>` for a new project instead of the current one). It needs
-  Node 22 or newer.
+  Node 22 or newer. If the project already holds that idea, it asks before replacing it: leave
+  that answer to the user.
 - **With the connector only** (a chat app): `get_idea` returns the build prompt, the idea's
   questions and the list of its files. Ask the questions, then open the example files the prompt
   lists with `get_idea_file`.
