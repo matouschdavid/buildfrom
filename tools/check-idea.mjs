@@ -12,5 +12,6 @@ if (errors.length) {
   for (const e of errors) console.error(`- ${e}`);
   process.exit(1);
 }
-for (const w of warnings(parse(readFileSync(join(resolve(dir), "IDEA.md"), "utf8")).meta)) console.log(`warning: ${w}`);
+const { meta, body } = parse(readFileSync(join(resolve(dir), "IDEA.md"), "utf8"));
+for (const w of warnings(meta, body)) console.log(`warning: ${w}`);
 console.log("ok");

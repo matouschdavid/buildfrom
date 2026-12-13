@@ -106,7 +106,7 @@ export async function publish(hub, dirArg, flags = {}) {
     rmSync(stage, { recursive: true, force: true });
   }
 
-  for (const w of warnings(meta)) console.log(c.dim(`  Warning: ${w}`));
+  for (const w of warnings(meta, parse(md).body)) console.log(c.dim(`  Warning: ${w}`));
   const bytes = files.reduce((n, f) => n + statSync(join(dir, f)).size, 0);
   console.log(`\n  ${files.length} files · ${(bytes / 1048576).toFixed(1)} MB → ${c.bold(`${id}@${version}`)} on ${hub}`);
   console.log(c.dim("  Never published: distill-notes.md, dotfiles"));

@@ -63,3 +63,19 @@ test("whole and core ideas declare connects-to and secrets, [] when none; a sket
   assert.equal(warnings(parse(sketch("idea/0.5")).meta).length, 2);
   assert.deepEqual(warnings(parse(sketch("idea/0.5", "connects-to: []\nsecrets: []\n")).meta), []);
 });
+
+// FORMAT.md "Levels": a part copies what it uses from the core into ## Contract, ### From the core,
+// and its verified line names the core version it was rebuilt on, one it extends.
+test("a part names what it uses from its core, and is verified on a core version it extends", async () => {
+  const part = (extra, contract = "") => sketch("idea/0.5", `extends: [acme/billing@1.2.0]\n${extra}`)
+    .replace("level: sketch", "level: whole").replace("## Decisions", `## Contract\n\n${contract}## Decisions`);
+  const about = (errors) => errors.filter((e) => /From the core|verified/.test(e));
+  const from = "### From the core\n\n- Invoice: { id: string, total_cents: integer }\n\n";
+  assert.equal(about(await errorsOf(part("verified: 1.0.0, 2026-12-13, whole, acceptance 9/9, 1 rebuild, on acme/billing@1.2.0\n"))).length, 1);
+  assert.deepEqual(about(await errorsOf(part("verified: 1.0.0, 2026-12-13, whole, acceptance 9/9, 1 rebuild, on acme/billing@1.2.0\n", from))), []);
+  assert.equal(about(await errorsOf(part("verified: 1.0.0, 2026-12-13, whole, acceptance 9/9, 1 rebuild\n", from))).length, 1);
+  assert.equal(about(await errorsOf(part("verified: 1.0.0, 2026-12-13, whole, acceptance 9/9, 1 rebuild, on acme/billing@1.1.0\n", from))).length, 1);
+  const sketchPart = sketch("idea/0.5", "extends: [acme/billing@1.2.0]\nconnects-to: []\nsecrets: []\n");
+  const { meta, body } = parse(sketchPart);
+  assert.equal(warnings(meta, body).length, 1);
+});

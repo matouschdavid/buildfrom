@@ -141,10 +141,15 @@ export function setChanges(md, note) {
   return md.replace(/^changes: .*\n/m, "");
 }
 
+// A part copies what it uses from its core's ## Contract into ### From the core (FORMAT.md "Parts").
+const fromTheCore = (body) => /^## Contract\n(?:(?!^## )[\s\S])*?^### From the core\s*$/m.test(body);
+
 // What a sketch should still fix, as strings: it passes without these, but readers see "not declared".
-export function warnings(meta) {
+export function warnings(meta, body = "") {
   if (meta.level === "whole" || meta.level === "core") return []; // check() fails these instead
-  return DECLARED.filter((k) => meta[k] === undefined).map((k) => `frontmatter: no ${k}, so readers see "not declared" (write ${k}: [] when none)`);
+  const out = DECLARED.filter((k) => meta[k] === undefined).map((k) => `frontmatter: no ${k}, so readers see "not declared" (write ${k}: [] when none)`);
+  if ([].concat(meta.extends ?? []).length && !fromTheCore(body)) out.push("a part names what it uses from its core under ## Contract, ### From the core");
+  return out;
 }
 
 // Every problem with an idea folder, as strings. Empty means it passes.
@@ -175,6 +180,13 @@ export async function check(dir, { runSampleCheck = true } = {}) {
   const full = meta.level === "whole" || meta.level === "core";
   if (full && !meta.surfaces?.length) errors.push(`frontmatter: a ${meta.level} idea lists its surfaces`);
   if (full) for (const k of DECLARED) if (meta[k] === undefined) errors.push(`frontmatter: missing ${k} (write ${k}: [] when none)`);
+  const extendsList = [].concat(meta.extends ?? []);
+  if (full && extendsList.length && !fromTheCore(body)) errors.push("a part copies what it uses from its core's contract under ## Contract, ### From the core");
+  if (meta.verified) {
+    const on = String(meta.verified).match(/,\s*on\s+(\S+)\s*$/)?.[1];
+    if (extendsList.length && !on) errors.push(`frontmatter: a part's verified names the core version it was rebuilt on: verified: …, on ${extendsList[0]}`);
+    if (on && !extendsList.includes(on)) errors.push(`frontmatter: verified is on ${on}, which is not in extends`);
+  }
 
   const found = [...body.matchAll(/^## (.+)$/gm)].map((x) => x[1].trim());
   for (const f of found) if (!NAMES.includes(f)) errors.push(`section "${f}" is not in the format`);

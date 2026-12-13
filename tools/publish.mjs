@@ -42,8 +42,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 
   const errors = await check(dir);
   if (errors.length) { console.error("The idea fails its checks:"); for (const e of errors) console.error(`- ${e}`); process.exit(1); }
-  const { meta } = parse(readFileSync(join(dir, "IDEA.md"), "utf8"));
-  for (const w of warnings(meta)) console.error(`warning: ${w}`);
+  const { meta, body } = parse(readFileSync(join(dir, "IDEA.md"), "utf8"));
+  for (const w of warnings(meta, body)) console.error(`warning: ${w}`);
   const files = publishedFiles(dir);
   const findings = privacyFindings(dir, files);
   const bytes = files.reduce((n, f) => n + readFileSync(join(dir, f)).length, 0);
