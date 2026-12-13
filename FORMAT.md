@@ -27,8 +27,17 @@ claims with `level`:
 
 A big project is best described as one `core` idea plus **part ideas** that extend it
 (`extends: acme/billing@1.2.0`). Each part is small enough to describe completely and to verify
-on its own. A part idea describes what it adds to the core and refers to the core's contract
-instead of repeating it.
+on its own. A part has any level and describes only what it adds to the core:
+
+- **What it uses from the core.** The part's `## Contract` starts with `### From the core`: each
+  interface, rule and config value the part relies on, named as the core names it and copied
+  exactly (fields, types, units, numbers). The copy can't drift, because `extends` pins a
+  published core version, which never changes. A part uses only what the core's `## Contract`
+  promises; anything else needs a new core version, or the part defines it itself.
+- **Its sample adds to the core's.** Same invented organisation, same ids, same `sample-now`,
+  holding only what the part adds; a build loads it after the core's sample.
+- **Verified on the core.** A part is rebuilt on top of a build of exactly the core version it
+  extends, and its `verified` line names that version (see Verification).
 
 ## Origins
 
@@ -96,7 +105,7 @@ surfaces:                         # one per surface: <id>: <kind> — <example> 
   - note: command — examples/note.txt — `standup` on the sample repository, the default output
   - week: command — examples/week.txt — `standup --week`, grouped by day
   - post: message — examples/post.png — the note as posted in Slack [option: slack]
-verified: 1.0.0, 2026-11-28, whole, acceptance 14/14, 1 rebuild   # written by verification
+verified: 1.0.0, 2026-11-28, whole, acceptance 14/14, 1 rebuild   # written by verification; a part adds ", on author/core@version"
 changes: Adds the weekly view and a Slack option   # optional: what this version changed, one line
 ---
 ```
@@ -189,6 +198,9 @@ the world outside agree on. Which of these an idea needs depends on what it is:
 - **Rules**: every threshold, weight, duration, limit and ordering, with its exact number taken
   from the original, never rounded in prose.
 
+A part's contract starts with `### From the core`, the core's contract items it uses, copied
+exactly (see Levels). The rest of its contract is what the part adds.
+
 ## Surfaces
 
 A surface is anywhere a user meets the software: a screen, a command, an endpoint, a message
@@ -245,6 +257,9 @@ source exists and so that its acceptance statements can be checked.
 - **Time.** When the sample has timestamps, `sample-now` is the moment it describes. A build
   that loads the sample shifts every timestamp by *now − sample-now*, so the data looks current
   and ages read as in the examples.
+- **Parts.** A part's sample holds only what the part adds, for the same invented organisation
+  as the core's sample: the same ids and the same `sample-now`. A build loads it after the
+  core's sample, and never copies core data into it.
 
 The build plan starts with the sample: the first checkpoint is the software working on it.
 
@@ -294,14 +309,20 @@ An idea of level `whole` or `core` is published only after it has been rebuilt f
 2. **Rebuild.** A fresh agent with no access to the original gets only the composed prompt and
    the files it lists, and builds in an empty folder up to the first step that needs real
    credentials, answering the params with the sample's values. For a `core` idea it builds the
-   core only. It logs every decision the idea left open in `GUESSES.md`.
+   core only. For a part it starts from a build of exactly the core version in `extends` (any
+   build that passes the core's acceptance, such as the core's own verification rebuild) and
+   builds the part on top; it never sees the original part. It logs every decision the idea
+   left open in `GUESSES.md`.
 3. **Score.** Capture every surface of the rebuild. A reviewer that didn't build it (a second
    fresh agent, or a person) goes through `## Acceptance` with the rebuild's examples and tests,
-   pass or fail per statement, and compares each surface with its example.
+   pass or fail per statement, and compares each surface with its example. For a part, the
+   core's acceptance statements must still pass on the result.
 4. **Fold back.** Every failed statement, low-confidence guess and conflict either goes into the
    idea or is accepted on purpose (`## Known gaps`, `## Make it yours`).
 5. Repeat until acceptance passes (or the failures are accepted) and the surfaces match. Record
-   the result in `verified` and keep the reports in `rebuilds/`.
+   the result in `verified` and keep the reports in `rebuilds/`. A part's line ends with the
+   core version it was rebuilt on, which must be one it extends:
+   `verified: 1.0.0, 2026-12-13, whole, acceptance 9/9, 1 rebuild, on acme/billing@1.2.0`.
 
 Rebuilding up to the first credential is cheap (no accounts, no keys, nothing outside a folder)
 and catches most of what an idea forgets: the agent can't ask the author, so every gap shows up
@@ -377,6 +398,5 @@ fails the check.
 
 - How a build reports back ("built from", with examples and what changed) without exposing the
   builder's private data.
-- How part ideas refer to a core's contract precisely enough to be verified on their own.
 - A comparison of examples that's useful for "same look" without demanding pixel equality.
 - Whether scoring by a fresh agent is stable enough to compare across rounds.
