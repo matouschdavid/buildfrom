@@ -23,7 +23,8 @@ For the distill skill:
   buildfrom format                        print the idea format (FORMAT.md)
 
 Options: --hub <url> (or BUILDFROM_URL; default ${hubUrl()}), --yes (take every default),
-  get: --dir <folder>, --existing, --param key=value, --option key=on|off, --no-start
+  get: --dir <folder>, --existing, --param key=value, --option key=on|off, --no-start,
+    --core get|have|skip (a part: get the core it extends too, the project has it, or neither)
   publish: --dry-run, --version x.y.z, --changes "what changed"
   distill: --no-start
   get and distill: --agent claude|codex|vibe (the coding agent to start; default claude)`;
@@ -38,6 +39,7 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === "--dir") flags.dir = val();
   else if (a === "--agent") flags.agent = val();
   else if (a === "--changes") flags.changes = val();
+  else if (a === "--core") flags.core = val();
   else if (a === "--version" && pos.length) flags.version = val();
   else if (a === "--param") { const [k, ...v] = val().split("="); flags.params[k] = v.join("="); }
   else if (a === "--option") { const [k, v] = val().split("="); flags.options[k] = /^(on|yes|true|1)$/i.test(v); }

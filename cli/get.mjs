@@ -1,7 +1,8 @@
 // buildfrom <author/name[@version]>: asks what the idea asks (params, options, new project or
 // this one), shows its secrets and outside actions, writes the idea and a PROMPT.md carrying the
-// answers, and offers to start the coding agent (--agent, default Claude Code) on it.
-import { mkdirSync, writeFileSync, existsSync, readdirSync, rmSync } from "node:fs";
+// answers, and offers to start the coding agent (--agent, default Claude Code) on it. A part idea
+// also gets the core it extends, unless the project already has a build of it.
+import { mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, rmSync } from "node:fs";
 import { join, resolve, basename, relative, isAbsolute, dirname } from "node:path";
 import { parse } from "../tools/idea.mjs";
 import { compose, hashOf } from "../compose.mjs";
@@ -9,7 +10,7 @@ import { api, HubError } from "./hub.mjs";
 import { unzip } from "./unzip.mjs";
 import { text, confirm, choose, c, close } from "./ask.mjs";
 import { agentOf, installed, commandLine, start as startAgent } from "./agents.mjs";
-import { example, didYouMean } from "./suggest.mjs";
+import { example, didYouMean, self } from "./suggest.mjs";
 
 const REF = /^([a-z0-9][a-z0-9-]*)\/([a-z0-9][a-z0-9-]*)(?:@(\d+\.\d+\.\d+))?$/;
 const defaultOn = (description) => /default[:\s]+(yes|on)\b/i.test(description);
@@ -31,13 +32,23 @@ export function needs(meta, picked = () => true) {
   ];
 }
 
-// flags: { dir, params: {k: v}, options: {k: bool}, existing, start, agent }
-export async function get(hub, ref, flags = {}) {
-  const m = String(ref ?? "").match(REF);
-  if (!m) throw new HubError("usage: buildfrom <author>/<name>[@version]");
-  const [, author, name, wanted] = m;
-  if (author === "example") { close(); console.log(await example(hub, `${author}/${name}`)); return null; }
-  const agent = agentOf(flags.agent);
+// The ideas a project already has a build of, from what get and the build leave in it:
+// buildfrom/<name>/buildfrom.json (ideahub/<name>/ideahub.json before 0.6) and idea.lock.
+// → Map of author/name → { version, where }.
+export function buildsIn(project) {
+  const found = new Map();
+  const add = (ref, where) => { const m = String(ref).match(/([\w-]+\/[\w-]+)@(\d+\.\d+\.\d+)/); if (m && !found.has(m[1])) found.set(m[1], { version: m[2], where }); };
+  for (const [dir, file] of [["buildfrom", "buildfrom.json"], ["ideahub", "ideahub.json"]]) {
+    let names = [];
+    try { names = readdirSync(join(project, dir)); } catch { continue; }
+    for (const n of names) { try { add(JSON.parse(readFileSync(join(project, dir, n, file), "utf8")).ref, `${dir}/${n}/`); } catch {} }
+  }
+  try { for (const l of readFileSync(join(project, "idea.lock"), "utf8").split("\n")) add(l, "idea.lock"); } catch {}
+  return found;
+}
+
+// One published version, downloaded and checked: { author, name, row, entries, md, meta }.
+async function fetchIdea(hub, author, name, wanted) {
   const vr = await api(hub, `/api/ideas/${author}/${name}`);
   if (vr.status === 404) throw new HubError(`There's no idea ${author}/${name} on ${hub}.\n${await didYouMean(hub, `${author}/${name}`)}`);
   const versions = await vr.json();
@@ -56,11 +67,95 @@ export async function get(hub, ref, flags = {}) {
   }
   const md = entries.find((e) => e.path === "IDEA.md")?.data.toString("utf8");
   if (!md) throw new HubError("The download has no IDEA.md.");
-  const { meta } = parse(md);
+  return { author, name, row, entries, md, meta: parse(md).meta };
+}
 
+function header(hub, { author, name, row, meta }) {
   console.log(`\n${c.bold(`${meta.title} ${row.version}`)} · ${meta.level} · ${authorVerified(meta.verified, row.version)}`);
   console.log(c.dim(meta.summary));
   console.log(c.dim(`${hub}/${author}/${name}\n`));
+}
+
+// The idea's parameters and options, from flags or asked; then what it needs from outside.
+async function ask(meta, flags, kind) {
+  const answers = { project: kind, params: {}, options: {} };
+  for (const p of meta.params ?? []) answers.params[p.key] = flags.params?.[p.key] ?? (await text(`${p.value} ${c.dim(`[${p.key}]`)}`));
+  for (const o of meta.options ?? []) answers.options[o.key] = flags.options?.[o.key] ?? (await confirm(`Include ${o.key}? ${c.dim(o.value)}`, defaultOn(o.value)));
+  const picked = (x) => { const opt = String(x.value).match(/\[option: ([\w-]+)\]/)?.[1]; return !opt || answers.options[opt]; };
+  for (const l of needs(meta, picked)) console.log(l);
+  return answers;
+}
+
+// Writes the idea to <project>/buildfrom/<name>/, next to whatever gets built, with PROMPT.md and
+// buildfrom.json. A project that already has it in ideahub/<name>/ (from versions before 0.6) keeps
+// it there, so a newer version replaces it. null when the user keeps the copy that's there.
+async function install(hub, project, idea, answers) {
+  const { author, name, row, entries, md } = idea, cwd = process.cwd();
+  const legacy = existsSync(join(project, "ideahub", name));
+  const rel = `${legacy ? "ideahub" : "buildfrom"}/${name}`, lockFile = legacy ? "ideahub.json" : "buildfrom.json";
+  const target = join(project, rel);
+  if (existsSync(target) && readdirSync(target).length) {
+    if (!(await confirm(`${relative(cwd, target) || target} exists. Replace it?`, false))) return null;
+    rmSync(target, { recursive: true, force: true });
+  }
+  for (const e of entries) {
+    mkdirSync(dirname(join(target, e.path)), { recursive: true });
+    writeFileSync(join(target, e.path), e.data);
+  }
+  const hash = hashOf(target);
+  if (hash !== row.hash) throw new HubError(`The files don't match ${author}/${name}@${row.version}#${row.hash} (got #${hash}). Not using them.`);
+  writeFileSync(join(target, "PROMPT.md"), compose(md, { dir: target, show: rel, hash, answers }));
+  writeFileSync(join(target, lockFile), JSON.stringify({ ref: `${author}/${name}@${row.version}#${hash}`, url: `${hub}/${author}/${name}/v/${row.version}`, answers, fetched_at: new Date().toISOString() }, null, 2) + "\n");
+  console.log(`${c.green("✔")} ${relative(cwd, target) || target}: PROMPT.md, ${entries.length} files, ${lockFile}`);
+  return { rel, target, ref: `${author}/${name}@${row.version}#${hash}` };
+}
+
+// A part (extends: author/name@version) needs a build of the core it adds to: one the project
+// already has, the core fetched too (built first, from its own PROMPT.md), or neither, when the
+// user shows their agent where it is. → [{ ref, state: "existing" | "fetched" | "none", ... }]
+async function coresFor(hub, meta, project, kind, flags) {
+  const cores = [];
+  for (const e of [].concat(meta.extends ?? [])) {
+    const m = String(e).match(/^([\w-]+)\/([\w-]+)@(\d+\.\d+\.\d+)$/);
+    if (!m) continue;
+    const [ref, author, name, version] = m, id = `${author}/${name}`;
+    const have = buildsIn(project).get(id);
+    if (have && flags.core !== "get") {
+      console.log(`This part adds to ${c.bold(ref)}: this project has ${id}@${have.version} (${have.where}).`);
+      if (have.version !== version) console.log(c.yellow(`  The part was written for ${version}; your agent checks what differs.`));
+      cores.push({ ref, state: "existing", found: `${id}@${have.version}`, where: have.where });
+      continue;
+    }
+    const get = { label: `Get ${ref} too; your agent builds it first`, value: "get" };
+    const none = { label: "Neither: I'll tell my agent where the core is", value: "skip" };
+    const pick = flags.core ?? (kind === "new"
+      ? await choose(`This part adds to the core idea ${ref}. It needs a build of that core.`, [get, none])
+      : await choose(`This part adds to the core idea ${ref}. Does this project already have a build of it?`,
+          [{ ...get, label: `No: get ${ref} too; your agent builds it first` }, { label: "Yes, it's in this project", value: "have" }, none]));
+    if (pick === "have") cores.push({ ref, state: "existing" });
+    else if (pick === "skip") cores.push({ ref, state: "none" });
+    else {
+      const core = await fetchIdea(hub, author, name, version);
+      console.log(c.dim("\nFirst the core it adds to:"));
+      header(hub, core);
+      const done = await install(hub, project, core, await ask(core.meta, flags, kind));
+      cores.push(done ? { ref, state: "fetched", prompt: `${done.rel}/PROMPT.md`, ...(core.meta.sample ? { sample: `${done.rel}/${core.meta.sample}` } : {}) } : { ref, state: "existing", where: `buildfrom/${name}/` });
+    }
+  }
+  return cores;
+}
+
+// flags: { dir, params: {k: v}, options: {k: bool}, existing, start, agent, core: get|have|skip }
+export async function get(hub, ref, flags = {}) {
+  const m = String(ref ?? "").match(REF);
+  if (!m) throw new HubError("usage: buildfrom <author>/<name>[@version]");
+  const [, author, name, wanted] = m;
+  if (author === "example") { close(); console.log(await example(hub, `${author}/${name}`)); return null; }
+  if (flags.core && !["get", "have", "skip"].includes(flags.core)) throw new HubError("--core is get, have or skip");
+  const agent = agentOf(flags.agent);
+  const idea = await fetchIdea(hub, author, name, wanted);
+  const { meta, row } = idea;
+  header(hub, idea);
 
   // Where: a new project folder, or the project you're in.
   const cwd = process.cwd();
@@ -72,44 +167,34 @@ export async function get(hub, ref, flags = {}) {
       ]);
   const kind = project === cwd && !flags.dir ? "existing" : existsSync(project) && readdirSync(project).some((f) => !f.startsWith(".")) ? "existing" : "new";
 
-  const answers = { project: kind, params: {}, options: {} };
-  for (const p of meta.params ?? []) answers.params[p.key] = flags.params?.[p.key] ?? (await text(`${p.value} ${c.dim(`[${p.key}]`)}`));
-  for (const o of meta.options ?? []) answers.options[o.key] = flags.options?.[o.key] ?? (await confirm(`Include ${o.key}? ${c.dim(o.value)}`, defaultOn(o.value)));
-  const picked = (x) => { const opt = String(x.value).match(/\[option: ([\w-]+)\]/)?.[1]; return !opt || answers.options[opt]; };
-  for (const l of needs(meta, picked)) console.log(l);
-
-  // The idea goes to <project>/buildfrom/<name>/, next to whatever gets built. A project that already
-  // has it in ideahub/<name>/ (from versions before 0.6) keeps it there, so a newer version replaces it.
-  const legacy = existsSync(join(project, "ideahub", name));
-  const rel = `${legacy ? "ideahub" : "buildfrom"}/${name}`, lockFile = legacy ? "ideahub.json" : "buildfrom.json";
-  const target = join(project, rel);
-  if (existsSync(target) && readdirSync(target).length) {
-    if (!(await confirm(`${relative(cwd, target) || target} exists. Replace it?`, false))) { close(); return null; }
-    rmSync(target, { recursive: true, force: true });
-  }
-  for (const e of entries) {
-    mkdirSync(dirname(join(target, e.path)), { recursive: true });
-    writeFileSync(join(target, e.path), e.data);
-  }
-  const hash = hashOf(target);
-  if (hash !== row.hash) throw new HubError(`The files don't match ${author}/${name}@${row.version}#${row.hash} (got #${hash}). Not using them.`);
-  writeFileSync(join(target, "PROMPT.md"), compose(md, { dir: target, show: rel, hash, answers }));
-  writeFileSync(join(target, lockFile), JSON.stringify({ ref: `${author}/${name}@${row.version}#${hash}`, url: `${hub}/${author}/${name}/v/${row.version}`, answers, fetched_at: new Date().toISOString() }, null, 2) + "\n");
+  const cores = await coresFor(hub, meta, project, kind, flags);
+  if (cores.some((x) => x.state === "fetched")) { console.log(c.dim("\nThen the part:")); header(hub, idea); }
+  const answers = { ...(await ask(meta, flags, kind)), ...(cores.length ? { cores } : {}) };
+  console.log("");
+  const done = await install(hub, project, idea, answers);
+  if (!done) { close(); return null; }
 
   const where = relative(cwd, project) || ".";
-  const ask = `Build this from ${rel}/PROMPT.md`;
-  console.log(`\n${c.green("✔")} ${relative(cwd, target) || target}: PROMPT.md, ${entries.length} files, ${lockFile}`);
-  console.log(`  Start building:  ${where === "." ? "" : `cd ${where} && `}${commandLine(agent, ask)}`);
+  const prompt = `Build this from ${done.rel}/PROMPT.md`;
+  if (cores.some((x) => x.state === "fetched")) console.log(c.dim(`  The prompt has your agent build ${cores.filter((x) => x.state === "fetched").map((x) => x.ref).join(", ")} first, then this part.`));
+  const parts = cores.length ? [] : row.parts ?? [];
+  if (parts.length) {
+    console.log(`\nParts that add to this core. To build one on top of it later, run in the project:`);
+    for (const p of parts) console.log(`  ${self()} ${p.id} --existing${c.dim(`  ${p.title}: ${p.summary}`)}`);
+  }
+  console.log(`\n  Start building:  ${where === "." ? "" : `cd ${where} && `}${commandLine(agent, prompt)}`);
   const has = installed(agent);
   const start = flags.start ?? (has && (await confirm(`Start ${agent.name} now?`, true)));
   close();
-  if (start && has) await startAgent(agent, ask, project);
-  return { project, target, ref: `${author}/${name}@${row.version}#${hash}` };
+  if (start && has) await startAgent(agent, prompt, project);
+  return { project, target: done.target, ref: done.ref };
 }
 
-// The hub's wording (Author-verified): the author's own rebuild, not a check buildfrom ran.
-function authorVerified(verified, version) {
+// The hub's wording (Author-verified): the author's own rebuild, not a check buildfrom ran. A part's
+// rebuild was on top of a core build, named at the end: "…, on author/core@version".
+export function authorVerified(verified, version) {
   if (!verified) return "not author-verified";
   const at = verified.split(",")[0].trim(), score = verified.match(/acceptance\s+(\d+)\/(\d+)/);
-  return `Author-verified: a fresh agent rebuilt it${score ? `, ${score[1]}/${score[2]}` : ""}${at === version ? "" : ` (at ${at})`}`;
+  const on = verified.match(/,\s*on\s+([\w-]+\/[\w-]+@\d+\.\d+\.\d+)\s*$/)?.[1];
+  return `Author-verified: a fresh agent rebuilt it${on ? ` on ${on}` : ""}${score ? `, ${score[1]}/${score[2]}` : ""}${at === version ? "" : ` (at ${at})`}`;
 }

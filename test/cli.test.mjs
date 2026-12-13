@@ -25,3 +25,10 @@ test("services and secrets an idea leaves out are 'not declared', an empty list 
   assert.doesNotMatch(none, /asks before/);
   assert.match(out({ secrets: [{ key: "API_KEY", value: "read-only key" }] }), /API_KEY: read-only key[\s\S]*asks before/);
 });
+
+test("a part's Author-verified label names the core it was rebuilt on", async () => {
+  const { authorVerified } = await import("../cli/get.mjs");
+  assert.equal(authorVerified("0.2.0, 2026-12-13, sketch, acceptance 4/5, 1 rebuild, on ana/base@0.1.0", "0.2.0"),
+    "Author-verified: a fresh agent rebuilt it on ana/base@0.1.0, 4/5");
+  assert.equal(authorVerified("0.1.0, 2026-12-13, whole, acceptance 3/3, 1 rebuild", "0.2.0"), "Author-verified: a fresh agent rebuilt it, 3/3 (at 0.1.0)");
+});

@@ -35,10 +35,22 @@ when an example shows them; build what a real implementation needs instead.`,
   product: "The original is a product in real use.",
 };
 
+// What the build does about the ideas a part extends: answers.cores from buildfrom get says what the
+// user chose for each (fetched with its own PROMPT.md, already in the project, or neither).
+function coreNote(list, cores) {
+  if (!cores?.length) return "Either the user's project has a build of it, or that idea is built first. Ask the user which.";
+  return cores.map((x) => x.state === "fetched"
+    ? `- \`${x.ref}\` came with this idea: \`${x.prompt}\`. Build it first by following that prompt, checkpoints included, then build this idea on top of it. \`idea.lock\` then lists both, one per line.`
+    : x.state === "existing"
+      ? `- The user's project already has a build of \`${x.ref}\`${x.where ? ` (recorded in \`${x.where}\`)` : ""}. Read it first and build on it.${x.found && x.found !== x.ref ? ` It is \`${x.found}\`, another version than this idea extends: tell the user what differs before building.` : ""}`
+      : `- The user didn't get \`${x.ref}\` with this idea. Ask them where its build is before building; if there is none, it is built first.`).join("\n");
+}
+
 // dir: where the idea's files are; show: how paths appear in the prompt (default: under dir;
 // "" for paths relative to the prompt, as in a downloaded bundle).
 // answers: what the user already said in `buildfrom get`: { params: {k: v}, options: {k: bool},
-// project: "new" | "existing" }. The prompt then hands them over instead of asking.
+// project: "new" | "existing", cores: [{ ref, state, prompt?, found?, where? }] for a part }. The
+// prompt then hands them over instead of asking.
 export function compose(md, { dir, hash, show, answers }) {
   const { meta, body } = parse(md);
   const at = (x) => (show === undefined ? join(dir, x) : show ? join(show, x) : x);
@@ -47,7 +59,7 @@ export function compose(md, { dir, hash, show, answers }) {
   const surfaces = (meta.surfaces ?? []).map(surfaceOf);
   const extendsList = [].concat(meta.extends ?? []);
   const files = [];
-  if (meta.sample) files.push(`- **Sample data**: \`${at(meta.sample)}\`${existsSync(join(dir, "files/sample.schema.json")) ? ` (schema: \`${at("files/sample.schema.json")}\`)` : ""}.${meta["sample-now"] ? ` It describes the moment ${meta["sample-now"]}. Whenever the build loads it, shift every timestamp in it by (now − ${meta["sample-now"]}), so it looks current and ages read as in the examples.` : ""} Build against it first, before any real source.`);
+  if (meta.sample) files.push(`- **Sample data**: \`${at(meta.sample)}\`${existsSync(join(dir, "files/sample.schema.json")) ? ` (schema: \`${at("files/sample.schema.json")}\`)` : ""}.${meta["sample-now"] ? ` It describes the moment ${meta["sample-now"]}. Whenever the build loads it, shift every timestamp in it by (now − ${meta["sample-now"]}), so it looks current and ages read as in the examples.` : ""} Build against it first, before any real source.${extendsList.length ? ` It holds only what this idea adds, for the same made-up data as the sample of what it extends: load that sample first${answers?.cores?.some((x) => x.sample) ? ` (${answers.cores.filter((x) => x.sample).map((x) => `\`${x.sample}\``).join(", ")})` : ""}, then this one.` : ""}`);
   if (meta.assets?.length) files.push(`- **Assets** to ship with the build (don't download replacements):\n${meta.assets.map((a) => `  - \`${at(a.key)}\`: ${a.value}`).join("\n")}`);
   if (surfaces.length) files.push(`- **Examples**, one per surface (every place a user meets the software), taken on the sample. Look at every one before building the first surface; unless the user wants something else, match them. "Look" says what to ignore in them.\n${surfaces.map((s) => `  - surface \`${s.id}\` (${s.kind}): \`${at(s.file)}\`: ${s.caption}${s.option ? ` [option: ${s.option}]` : ""}`).join("\n")}`);
 
@@ -62,7 +74,7 @@ There is no code to copy.
 ${LEVEL_NOTE[meta.level]}
 
 ${ORIGIN_NOTE[meta.origin]}
-${extendsList.length ? `\nThis idea extends ${extendsList.map((e) => `\`${e}\``).join(", ")}. It describes only what it adds; the build needs what it extends, either an existing build of it in the user's project or that idea too. Ask the user which.\n` : ""}
+${extendsList.length ? `\nThis idea extends ${extendsList.map((e) => `\`${e}\``).join(", ")}. It describes only what it adds; the build needs what it extends.\n${coreNote(extendsList, answers?.cores)}\n` : ""}
 ## How to follow this prompt
 
 ${answers ? `- The user already answered the parameters and options below and chose to build ${answers.project === "existing" ? "into this existing codebase" : "a new project"}. Don't ask
