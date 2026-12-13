@@ -1,4 +1,9 @@
-# buildfrom
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/logo-dark.png">
+    <img src=".github/logo-light.png" alt="buildfrom" width="268" height="56">
+  </picture>
+</h1>
 
 Share ideas for software, and build your own version of someone else's with your coding agent.
 An idea describes software well enough for an agent to rebuild it: what it does, the rules it
