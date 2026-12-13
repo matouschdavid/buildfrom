@@ -47,7 +47,7 @@ author: name the original artifact in `## Decisions` or a sources line only if t
 `spec: idea/0.6`, every required frontmatter field (`form`, `topics` and `audience` only with
 values from FORMAT.md's lists; `connects-to` and `secrets`, `[]` when none), and exactly the
 sections the level asks for in the order of FORMAT.md's table (every level has `## Decisions`;
-`## Beyond the core` only a core).
+`## Beyond the core` only a core; a part's `## Contract` starts with `### From the core`).
 Give the author the files to download and the folder they go in (`<name>/IDEA.md`, `examples/`,
 `files/`). Step 7 then runs in new chats the author starts (see "In a chat app without subagents").
 
@@ -64,8 +64,11 @@ Decide with the author, before reading deeply:
   (roughly: a few thousand lines, a handful of surfaces)? Then `whole`. If not, `core`: choose
   the **smallest slice that shows what's essential** and still works on its own. Everything else
   goes under `## Beyond the core`, in a few lines per part. Large parts that deserve their own
-  rebuildable description become separate part ideas later (`extends:`). If the author only
-  wants to share the thought, `sketch`.
+  rebuildable description become part ideas (`extends:`): see "A core plus parts" below. If the
+  author only wants to share the thought, `sketch`.
+- **A part of a published core**: if the author is distilling one part of a project whose core
+  is already an idea, this idea is a part. Read the core idea first, at the version the part
+  builds on, and follow "A core plus parts" from "What a part's idea holds".
 - **Options** (features a builder may leave out) and **Alternatives** (parked features).
 - **Where it's shared**: public (`CC-BY-4.0`, everything private removed) or a team registry
   (`proprietary`; internal names may stay if the author says so).
@@ -73,6 +76,57 @@ Decide with the author, before reading deeply:
 - Never change the original. All experiments happen in scratch copies.
 
 For a `core`, everything below applies to the core only.
+
+### A core plus parts
+
+A big project is one `core` idea plus part ideas that extend it. Each is its own idea, distilled,
+verified and published on its own, core first.
+
+**Choose the core so parts can build on it.** The core is not just the smallest demo: it holds
+what every part needs. List the parts with the author first (a part maps well to an epic or a
+product area), then ask of each piece of the project: do two or more parts use it? Then it's
+core. Typically that is the data model, the shared screens or commands that parts add to, and
+the places parts plug in (an event, a menu, a hook, a table other parts write to). Parts extend
+the core only, never each other: if one part needs another, move what they share into the core
+or make them one part.
+
+The core's `## Contract` is what parts build on, and a part may use only what it promises. So
+everything a part needs is in it, including the plug-in points, each under a name of its own
+(`### Order`, rule `max-open-orders`, event `order-created`). Changing any of it later means a
+new core version, and every part points to a version.
+
+`## Beyond the core` lists each part in a few lines: its planned id (`<author>/<part>`), what it
+adds, and which pieces of the core's contract it uses. That list is the plan for the parts.
+
+**Order.** Distill, verify and publish the core first. Then one part at a time, each in its own
+folder (`<ideas>/<author>/<part>/`) with its own `distill-notes.md`, going through steps 1–8
+again for what the part adds.
+
+**What a part's idea holds.**
+
+- `extends: [<author>/<core>@<version>]`: the core version it was built and verified on, with
+  the author's handle as on the hub. Usually `level: whole` (the part is described completely);
+  a part may also be a `sketch`, or a `core` of its own when it is big.
+- Everything else describes **only what the part adds**. No `## Beyond the core` (unless the part
+  is itself a core), no copy of the core's pitch, rules or screens.
+- `## Contract` starts with `### From the core`: each item the part uses from the core's
+  `## Contract` (an interface, a rule, a config value), named as in the core and copied exactly,
+  fields, types, units and numbers included. It can't drift: `extends:` pins a core version,
+  which never changes. Only what the core's Contract promises; anything else the part needs, it
+  defines itself, or the core gets a new version first. Then what the part adds: new fields,
+  tables, commands, rules. The checker fails a `whole` or `core` part without
+  `### From the core`.
+- **Sample**: only what the part adds, for the same fictional organisation as the core's sample
+  (same ids, same `sample-now`), with no copies of core data: a build loads the core's sample,
+  then the part's. Make it with the core's generator plus the part's, through the original's
+  code as in step 3.
+- **Surfaces**: the part's new surfaces, plus every core surface the part changes, captured with
+  the part built in (`orders-with-refunds: screen — the core's order list with the refund
+  column`).
+- **Acceptance**: statements about what the part adds, on the core's sample plus the part's.
+  Don't repeat the core's statements: verifying the part checks that the core's still pass.
+- **Build plan**: starts from a build of the core version in `extends:`, running on its sample.
+- `## Pitch` says in a line which core this extends and what the part adds to it.
 
 ## 1. Inventory from the code
 
@@ -176,6 +230,7 @@ inventory, not the README:
 - **Shortcuts** (spike, prototype): what not to copy, and what a real build does instead.
 - **Running it**: requirements as requirements, the original's stack as hints, the pitfalls.
 - **Beyond the core** (core): the other parts, what each adds, how it uses the core's contract.
+- **A part**: only what it adds, as "What a part's idea holds" (step 0) says.
 - **Build plan**: stack-neutral, starting with the software working on the sample, checkpoints
   that compare against the examples, option steps tagged.
 - Read the idea once with every option off: it must still make sense.
@@ -204,7 +259,8 @@ Skip for a sketch.
    The user's answers (you can't ask): <one line per param, using the sample's values>;
    options: <the author's choice>; hosting local only; the plan-before-acting step approves
    nothing outside the folder: no installs, no network, no accounts.
-   Scope: <the whole idea | the core only>, up to the first step that needs real credentials;
+   Scope: <the whole idea | the core only | the part, added to the core build in <its folder>>,
+   up to the first step that needs real credentials;
    prove the parts that talk to outside services with invented responses and tests.
    <How to run it: PORT=<free port> for servers, the command names for CLIs.> Stop servers you start.
    Keep GUESSES.md: every decision the idea left open (needed / chose / confidence), how you used
@@ -223,6 +279,22 @@ Skip for a sketch.
    trial folder. Stop when acceptance passes and the surfaces match, or after three rounds.
 6. Write `verified: <version>, <date>, <whole|core>, acceptance <passed>/<total>, <rounds>
    rebuilds` and keep the reports in `rebuilds/`.
+
+**Verifying a part** proves the part works on exactly the core version in its `extends:`:
+
+- First a build of exactly that core version that passes the core's acceptance, on its sample:
+  the core's own verification rebuild if it is still there, otherwise rebuild and score the core
+  as above. Never use the original project as the base: it has the part in it.
+- Each round copies that core build into a new trial folder, and a fresh agent that never saw
+  the original part adds the part to it from the part's idea alone: its composed prompt and
+  files, and the trial folder, which it builds into as an existing codebase.
+- The scorer gets the part's `## Acceptance` and the core's, the rebuild's examples and the
+  part's original examples. The part's statements must pass, and the core's must still pass.
+- The part's line names the core version it was built on, which must be the one in `extends:`:
+  `verified: <version>, <date>, <level>, acceptance <passed>/<total>, <rounds> rebuilds, on
+  <author>/<core>@<version>` (the part's own acceptance count).
+- In a chat app, the rebuild chat gets the core build's files as well, uploaded with
+  `REBUILD.md`.
 
 **In a chat app without subagents** (the Claude app, ChatGPT, any agent that can't start a fresh
 one), new chats are the fresh agents and the author carries the files between them. Don't rebuild
@@ -289,4 +361,8 @@ files and anything private-looking. Don't answer its questions for them with `--
 - Fix privacy findings in the idea rather than publishing them anyway, unless the author confirms
   one is fine (a licence naming its author). `distill-notes.md` is never published.
 - `whole` and `core` ideas need `verified:` (step 7).
+- **Core first.** The hub refuses a part until the core version in its `extends:` is published
+  there. A new core version doesn't move its parts: each part keeps pointing to
+  the version it was verified on until it is verified on the new one and published as a new
+  version of the part.
 - Never handle the author's token; it lives in their config, written by `buildfrom login`.
