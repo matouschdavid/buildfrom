@@ -40,6 +40,9 @@ user every one of them before writing any code.
   --option key=on|off` (`--dir <folder>` for a new project instead of the current one). It needs
   Node 22 or newer. If the project already holds that idea, it asks before replacing it: leave
   that answer to the user.
+  A part idea (`extends:` names a core) needs a build of that core: ask the user whether the
+  project already has one, then add `--core have`, or `--core get` to get the core too (it is
+  built first). A core lists its parts at the end: offer them as later steps.
 - **With the connector only** (a chat app): `get_idea` returns the build prompt, the idea's
   questions and the list of its files. Ask the questions, then open the example files the prompt
   lists with `get_idea_file`.
