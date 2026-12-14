@@ -55,6 +55,7 @@ export function requiredSections(meta) {
 
 // The format's YAML subset: `key: value`, `key: [a, b]`, and indented `- item` / `- key: value` lists.
 export function parse(md) {
+  md = String(md).replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n"); // a byte-order mark and Windows line endings, as Windows editors save
   const m = md.match(/^---\n([\s\S]*?)\n---\n?/);
   if (!m) throw new Error("no frontmatter");
   const meta = {};
@@ -156,9 +157,38 @@ export function setChanges(md, note) {
 // A part copies what it uses from its core's ## Contract into ### From the core (FORMAT.md "Parts").
 const fromTheCore = (body) => /^## Contract\n(?:(?!^## )[\s\S])*?^### From the core\s*$/m.test(body);
 
+// Files read as text, which must be UTF-8. Others (images, archives) aren't checked.
+const TEXT = /\.(md|txt|json|jsonl|csv|tsv|ya?ml|toml|xml|html?|css|svg|m?js|cjs|ts|py|sh|sql|log)$/i;
+export function notUtf8(dir) {
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  return publishedFiles(dir).filter((f) => TEXT.test(f)).filter((f) => { try { decoder.decode(readFileSync(join(dir, f))); return false; } catch { return true; } });
+}
+
+// "?" where a character was most likely lost when a file was saved in the wrong encoding (Windows
+// PowerShell writes "?" for every character its code page lacks): inside a word or number
+// ("Ger?t", "0?10"), opening a word ("?6.4"), or alone between words before a small letter or a
+// digit ("the panel ? which"; French puts a space before every question mark: "Vraiment ? Oui").
+// Code, links, paths and query strings are left out, where "?" is a query. Returns [{ line, text }].
+export function lostCharacters(text) {
+  const out = [];
+  let fenced = false;
+  String(text).split("\n").forEach((raw, i) => {
+    if (/^\s*(```|~~~)/.test(raw)) { fenced = !fenced; return; }
+    if (fenced) return;
+    const blank = (x) => " ".repeat(x.length); // same length, so a match points into raw
+    const line = raw.replace(/`[^`]*`/g, blank).replace(/\]\([^)]*\)/g, blank).replace(/<[^>\s]+>/g, blank).replace(/\S*[/=]\S*/g, blank);
+    const m = line.match(/[\p{L}\p{N}]\?[\p{L}\p{N}]|(^|\s)\?[\p{L}\p{N}]|[\p{L}\p{N}] \? [\p{Ll}\p{N}]/u);
+    if (m) out.push({ line: i + 1, text: raw.slice(Math.max(0, m.index - 25), m.index + 30).replace(/\s+/g, " ").trim() });
+  });
+  return out;
+}
+
 // What an idea should still fix, as strings: it passes without these, but readers see "not declared".
 export function warnings(meta, body = "") {
+  const lost = lostCharacters([meta.title, meta.summary].filter(Boolean).join("\n") + "\n" + body);
+  const encoding = lost.length ? [`text: "?" where a character may have been lost when a file was saved (${lost.slice(0, 2).map((l) => `"${l.text}"`).join(", ")}${lost.length > 2 ? `, ${lost.length - 2} more` : ""}): save the idea's files as UTF-8 and write the characters again`] : [];
   const out = meta.hardware === undefined ? ['frontmatter: no hardware, so readers see "not declared" (write hardware: [] when a build needs no device)'] : [];
+  out.unshift(...encoding);
   if (meta.level === "whole" || meta.level === "core") return out; // check() fails the rest instead
   out.push(...DECLARED.filter((k) => meta[k] === undefined).map((k) => `frontmatter: no ${k}, so readers see "not declared" (write ${k}: [] when none)`));
   if ([].concat(meta.extends ?? []).length && !fromTheCore(body)) out.push("a part names what it uses from its core under ## Contract, ### From the core");
@@ -172,6 +202,9 @@ export async function check(dir, { runSampleCheck = true } = {}) {
   const inside = (p) => { const r = relative(resolve(dir), resolve(dir, p)); return r && !r.startsWith("..") && !isAbsolute(r); };
   const ideaPath = join(dir, "IDEA.md");
   if (!existsSync(ideaPath)) return [`no IDEA.md in ${dir}`];
+  const broken = notUtf8(dir);
+  if (broken.length) errors.push(...broken.map((f) => `${f}: not UTF-8 text. Save it as UTF-8 (on Windows, PowerShell's Set-Content and Out-File may save it in another encoding)`));
+  if (broken.includes("IDEA.md")) return errors;
   let meta, body;
   try { ({ meta, body } = parse(readFileSync(ideaPath, "utf8"))); } catch (e) { return [`IDEA.md: ${e.message}`]; }
 

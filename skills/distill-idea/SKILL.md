@@ -48,7 +48,7 @@ author: name the original artifact in `## Decisions` or a sources line only if t
 values from FORMAT.md's lists; `connects-to`, `secrets` and `hardware`, `[]` when none), and exactly the
 sections the level asks for in the order of FORMAT.md's table (every level has `## Decisions`;
 `## Beyond the core` only a core; a part's `## Contract` starts with `### From the core`).
-Give the author the files to download and the folder they go in (`<name>/IDEA.md`, `examples/`,
+Save every file as UTF-8. Give the author the files to download and the folder they go in (`<name>/IDEA.md`, `examples/`,
 `files/`). Step 7 then runs in new chats the author starts (see "In a chat app without subagents").
 
 **Nothing is published unless the author asks.** The skill ends with files and a report; step 9
