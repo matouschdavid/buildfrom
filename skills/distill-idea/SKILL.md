@@ -45,7 +45,7 @@ author: name the original artifact in `## Decisions` or a sources line only if t
 **Without a terminal** (a chat app, or a sandbox without network): you can't run
 `npx buildfrom check`, so check by hand against FORMAT.md before handing anything over:
 `spec: idea/0.6`, every required frontmatter field (`form`, `topics` and `audience` only with
-values from FORMAT.md's lists; `connects-to` and `secrets`, `[]` when none), and exactly the
+values from FORMAT.md's lists; `connects-to`, `secrets` and `hardware`, `[]` when none), and exactly the
 sections the level asks for in the order of FORMAT.md's table (every level has `## Decisions`;
 `## Beyond the core` only a core; a part's `## Contract` starts with `### From the core`).
 Give the author the files to download and the folder they go in (`<name>/IDEA.md`, `examples/`,
@@ -149,7 +149,11 @@ the file and line it came from.
 5. **Text the user sees**, per surface, read from the rendering or printing code.
 6. **Ops.** How it runs, scheduling, hosting, where secrets live, what broke and why (commit
    messages, comments).
-7. **Shortcuts** (spikes and prototypes): hard-coded data, missing auth, swallowed errors,
+7. **Hardware.** Every device the code talks to beyond an ordinary computer: serial ports and
+   USB, GPIO and I2C, Bluetooth, a printer's API (Klipper's Moonraker, OctoPrint), G-code, MQTT
+   topics of smart-home devices, a GPU it needs, a phone it installs on. For each: the device,
+   the protocol or firmware, the commands and settings it sends and what it reads back.
+8. **Shortcuts** (spikes and prototypes): hard-coded data, missing auth, swallowed errors,
    missing tests, anything that only works on the author's machine.
 
 ## 2. Interview the author
@@ -157,7 +161,9 @@ the file and line it came from.
 One round, with drafts to correct rather than blank questions: the pitch (why it exists, who uses
 it), a one-line "why" for each non-obvious decision, what was tried and dropped, the options and
 their defaults, what should differ in someone else's version, known gaps, and for a spike which
-shortcuts a real implementation must fix. Also how people will find it: suggest `form`, `topics`
+shortcuts a real implementation must fix. If the inventory found hardware: which models the
+author ran it on, which others should work, and whether any device is optional. Also how people
+will find it: suggest `form`, `topics`
 and `audience` from FORMAT.md's lists (the fewest that are true); only listed values, and if
 nothing fits, take the closest and tell the author, so the list can grow.
 
@@ -181,6 +187,11 @@ exists and makes acceptance statements checkable.
 - Outside services: the sample holds their responses; the contract lists the calls. In the
   scratch copy, replace each service with a stub that answers from the sample and logs what the
   software sent; the same stubs prove the examples.
+- Devices: the sample holds what each device sends, recorded from the real one where the
+  author can (readings, status lines, replies, with the time each arrives). The contract
+  describes a replay of the device on a virtual clock that also records what the software sent,
+  so a build runs and is checked without the device. What only the real device shows becomes a
+  `[live]` acceptance statement.
 
 ## 4. Assets
 
@@ -216,8 +227,11 @@ inventory, not the README:
 
 - **How people find it**: `form`, `topics` and `audience` as the author confirmed them in step 2
   (a sketch that skipped it: suggest them now, as step 2 describes).
-- **What it needs**: always write `connects-to` and `secrets`, at every level, as `[]` when there
-  are none. Left out, readers see "not declared" and can't tell it from none.
+- **What it needs**: always write `connects-to`, `secrets` and `hardware`, at every level, as `[]`
+  when there are none. Left out, readers see "not declared" and can't tell it from none. Each
+  hardware line is a kind from FORMAT.md's list and what it is: the device, what the build talks
+  to (firmware, protocol, port) and the models it was tried on, since people search for their
+  own model or firmware. Tag optional hardware `[option: x]`.
 
 - **What it does**: surface by surface. Then read the text against each example: everything the
   text names is in the example, and nothing prominent in the example is missing from the text.
@@ -261,7 +275,8 @@ Skip for a sketch.
    nothing outside the folder: no installs, no network, no accounts.
    Scope: <the whole idea | the core only | the part, added to the core build in <its folder>>,
    up to the first step that needs real credentials;
-   prove the parts that talk to outside services with invented responses and tests.
+   prove the parts that talk to outside services with invented responses and tests, and the
+   parts that talk to devices with the idea's replay.
    <How to run it: PORT=<free port> for servers, the command names for CLIs.> Stop servers you start.
    Keep GUESSES.md: every decision the idea left open (needed / chose / confidence), how you used
    the examples, and every conflict between parts of the idea.

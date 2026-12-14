@@ -38,7 +38,7 @@ or inside Claude Code: `/plugin marketplace add matouschdavid/buildfrom`, then
 ## The command
 
 `buildfrom <author>/<name>` asks what the idea asks (its parameters and options, a new project or the one you're in),
-shows the secrets and outside changes a build involves, writes the idea to `buildfrom/<name>/` with a
+shows the hardware, secrets and outside changes a build involves, writes the idea to `buildfrom/<name>/` with a
 `PROMPT.md` that carries your answers, checks the files against the published hash, and offers to
 start your coding agent on it.
 

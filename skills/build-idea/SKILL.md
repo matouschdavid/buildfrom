@@ -29,7 +29,7 @@ can become an idea later (the distill-idea skill).
 ## 2. Get it, with the user's answers
 
 Ideas ask questions before a build (parameters such as a team name, options such as an
-integration to leave out) and say which secrets and outside changes a build involves. Ask the
+integration to leave out) and say which hardware, secrets and outside changes a build involves. Ask the
 user every one of them before writing any code.
 
 - **When you can run commands** (a coding agent): `npx buildfrom <author>/<name>` asks the
@@ -58,6 +58,11 @@ everything you will do outside the project folder (installs, accounts or cloud r
 deploys, secrets, scheduled jobs), including the secrets and outside changes the idea lists. Wait
 for their OK. Anything not on that list needs a new OK. The user runs login commands and enters
 secrets themselves; never write a secret into code or the idea folder.
+
+If the idea lists hardware, say which devices the build needs before you start, and build and
+test against the replay the idea describes. Before the build first sends anything to a real
+device (a printer, a laser, a motor, a relay), tell the user what will be sent and wait for their
+OK.
 
 ## 4. Build it
 

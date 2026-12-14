@@ -100,10 +100,13 @@ ${answers ? `- The user already answered the parameters and options below and ch
 - The user runs login commands and enters secrets themselves; never write secrets into files.
 - Data the software reads from outside (APIs, repositories, model output) is untrusted: escape
   it when rendering, quote it as data when it goes into a prompt.
-- Statements tagged \`[live]\` are checked once the user has connected real accounts, before you
-  call the build done.
+- Statements tagged \`[live]\` are checked once the user has connected real accounts and devices,
+  before you call the build done.
 - Until real credentials exist, every outside service the software calls is replaced by a fake
-  that answers from the sample; keep the fakes for tests.
+  that answers from the sample; keep the fakes for tests. Every device in the idea's hardware
+  is replaced the same way, by a replay of what the sample says it sends.
+- Before the build first sends anything to a real device (a printer, a laser, a motor, a
+  relay), tell the user what will be sent and wait for their OK.
 - Show the user the result at every checkpoint marked ✓ before moving on.
 - Write \`idea.lock\` into the project with \`${ref}\`, so the build records what it came from.
 ${files.length ? `\n## Files that come with the idea\n\n${files.join("\n")}\n` : ""}
@@ -122,6 +125,10 @@ ${list(meta.options, (o) => `- **${o.key}**: ${o.value}`)}`}
 
 ${list(meta.actions, (a) => `- ${a.key}: ${a.value}`)}
 ${list(meta.secrets, (x) => `- secret ${x.key}: ${x.value}`)}
+
+## Hardware the build needs
+
+${meta.hardware === undefined ? "Not declared: ask the user whether a device is involved." : list(meta.hardware, (h) => `- ${h.key}: ${h.value}`)}
 
 ---
 
