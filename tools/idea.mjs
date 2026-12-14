@@ -15,6 +15,18 @@ export const VOCABULARY = {
   audience: { max: 3, values: ["personal", "team", "organization", "public"] },
 };
 
+// Hardware a build needs the user to own or plug in, one "- <kind>: <what> [option: x]" line each.
+// The kind is from this list, so a hub can filter on it; the text names the device, what the build
+// talks to (firmware, protocol, port) and the models it was tried on, for people and search.
+export const HARDWARE = ["3d-printer", "cnc-or-laser", "microcontroller", "single-board-computer", "sensor", "camera", "audio-midi", "smart-home", "robot", "wearable", "phone", "gpu", "other"];
+export function hardwareOf(entry) {
+  if (typeof entry === "string") return { kind: null, text: entry, option: null };
+  // parse() keeps "- sensor:" as the key "sensor:" and "- a radar" as a key without a value.
+  if (!entry.value) return /^[\w-]+:$/.test(entry.key) ? { kind: entry.key.slice(0, -1), text: "", option: null } : { kind: null, text: entry.key, option: null };
+  const m = String(entry.value).match(/^(.*?)\s*(?:\[option:\s*([\w-]+)\])?$/);
+  return { kind: entry.key, text: m[1].trim(), option: m[2] ?? null };
+}
+
 // Sections in order, with the levels that require them. "spike" means required when origin is spike.
 export const SECTIONS = [
   ["Pitch", LEVELS],
@@ -144,10 +156,11 @@ export function setChanges(md, note) {
 // A part copies what it uses from its core's ## Contract into ### From the core (FORMAT.md "Parts").
 const fromTheCore = (body) => /^## Contract\n(?:(?!^## )[\s\S])*?^### From the core\s*$/m.test(body);
 
-// What a sketch should still fix, as strings: it passes without these, but readers see "not declared".
+// What an idea should still fix, as strings: it passes without these, but readers see "not declared".
 export function warnings(meta, body = "") {
-  if (meta.level === "whole" || meta.level === "core") return []; // check() fails these instead
-  const out = DECLARED.filter((k) => meta[k] === undefined).map((k) => `frontmatter: no ${k}, so readers see "not declared" (write ${k}: [] when none)`);
+  const out = meta.hardware === undefined ? ['frontmatter: no hardware, so readers see "not declared" (write hardware: [] when a build needs no device)'] : [];
+  if (meta.level === "whole" || meta.level === "core") return out; // check() fails the rest instead
+  out.push(...DECLARED.filter((k) => meta[k] === undefined).map((k) => `frontmatter: no ${k}, so readers see "not declared" (write ${k}: [] when none)`));
   if ([].concat(meta.extends ?? []).length && !fromTheCore(body)) out.push("a part names what it uses from its core under ## Contract, ### From the core");
   return out;
 }
@@ -208,6 +221,13 @@ export async function check(dir, { runSampleCheck = true } = {}) {
     else if (!existsSync(join(dir, s.file))) errors.push(`surface ${s.id}: example ${s.file} missing`);
   }
   for (const tag of body.matchAll(/\[option:\s*([\w-]+)\]/g)) if (!options.has(tag[1])) errors.push(`text: unknown option ${tag[1]}`);
+  if (meta.hardware !== undefined && !Array.isArray(meta.hardware)) errors.push("frontmatter: hardware is a list of `- <kind>: <what>` lines, or [] when none");
+  for (const h of (Array.isArray(meta.hardware) ? meta.hardware : []).map(hardwareOf)) {
+    if (!h.kind) { errors.push(`hardware ${h.text}: write it as - <kind>: <what>, with a kind from ${HARDWARE.join(", ")}`); continue; }
+    if (!HARDWARE.includes(h.kind)) errors.push(`hardware ${h.kind}: not one of ${HARDWARE.join(", ")}`);
+    if (!h.text) errors.push(`hardware ${h.kind}: say what it is (the device, what the build talks to, the models it was tried on)`);
+    if (h.option && !options.has(h.option)) errors.push(`hardware ${h.kind}: unknown option ${h.option}`);
+  }
   for (const a of meta.actions ?? []) for (const t of a.value.matchAll(/\[option:\s*([\w-]+)\]/g)) if (!options.has(t[1])) errors.push(`action: unknown option ${t[1]}`);
 
   if (found.includes("Acceptance")) {

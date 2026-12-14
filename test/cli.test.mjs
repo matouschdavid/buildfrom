@@ -13,7 +13,7 @@ test("a mistyped or bare idea name finds the idea, an unrelated word finds none"
   assert.equal(closest("deploy", ["get", "distill", "publish"]), null);
 });
 
-test("services and secrets an idea leaves out are 'not declared', an empty list is 'none'", () => {
+test("services, hardware and secrets an idea leaves out are 'not declared', an empty list is 'none'", () => {
   const out = (meta) => needs(meta).join("\n");
   const left = out({});
   assert.match(left, /Services it needs:\s+not declared/);
@@ -24,6 +24,13 @@ test("services and secrets an idea leaves out are 'not declared', an empty list 
   assert.match(none, /Secrets it will use:\s+none/);
   assert.doesNotMatch(none, /asks before/);
   assert.match(out({ secrets: [{ key: "API_KEY", value: "read-only key" }] }), /API_KEY: read-only key[\s\S]*asks before/);
+  assert.match(left, /Hardware it needs:\s+not declared/);
+  assert.match(out({ hardware: [] }), /Hardware it needs:\s+none/);
+  // optional hardware shows only when the user picked its option
+  const meta = { hardware: [{ key: "sensor", value: "an OPS243-A USB radar" }, { key: "camera", value: "a USB webcam [option: snapshots]" }] };
+  const without = needs(meta, (x) => !/\[option:/.test(x.value)).join("\n");
+  assert.match(without, /sensor: an OPS243-A USB radar/);
+  assert.doesNotMatch(without, /webcam/);
 });
 
 test("a part's Author-verified label names the core it was rebuilt on", async () => {

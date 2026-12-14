@@ -23,9 +23,10 @@ export function needs(meta, picked = () => true) {
     for (const x of list ?? []) lines.push(`    - ${show(x)}`);
     return lines;
   };
-  const services = meta["connects-to"], secrets = meta.secrets?.filter(picked), actions = meta.actions?.filter(picked);
+  const services = meta["connects-to"], hardware = meta.hardware?.filter(picked), secrets = meta.secrets?.filter(picked), actions = meta.actions?.filter(picked);
   return [
     ...section("Services it needs:", services, (s) => s),
+    ...section("Hardware it needs:", hardware, (h) => `${h.key}: ${h.value}`),
     ...section("Secrets it will use:", secrets, (s) => `${s.key}: ${s.value}`),
     ...section("Outside changes:", actions, (a) => `${a.key}: ${a.value}`),
     ...(secrets?.length || actions?.length ? [c.dim("  Your agent asks before doing any of these.")] : []),

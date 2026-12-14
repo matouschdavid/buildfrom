@@ -89,6 +89,7 @@ topics: [developer-tools, team-rituals]   # what it is for, from the list below 
 audience: [personal, team]        # who uses it, from the list below (1–3)
 extends: []                       # ideas this one adds to, as author/name@version
 connects-to: [git, linear]        # outside services the user must bring; [] when none
+hardware: []                      # devices the user must own or plug in, "- <kind>: <what>"; [] when none
 params:                           # what the agent asks the user before building
   - tracker: Which issue tracker, if any (Linear, Jira, GitHub Issues, none)
 options:                          # optional features, built only if the user says yes
@@ -114,7 +115,9 @@ Required for every level: `spec`, `id`, `version`, `title`, `summary`, `author`,
 `level`, `origin`, `form`, `topics`, `audience`. Required for `whole` and `core`: `surfaces`,
 `connects-to` and `secrets` (`[]` when none), plus `sample` when the software reads data. A
 sketch should write `connects-to` and `secrets` too: left out, a hub shows them as not declared,
-and the checker warns. An `idea/0.5` idea is still valid without `form`, `topics` and `audience`.
+and the checker warns. Every level should write `hardware` (`[]` when a build needs no device):
+left out, a hub shows it as not declared and the checker warns. An `idea/0.5` idea is still valid
+without `form`, `topics` and `audience`.
 
 ### Finding an idea
 
@@ -134,8 +137,35 @@ of the format's tools.
   (many teams, or the whole company), `public` (anyone, as a public service or app).
 
 `kind` stays free text: it is what people read on a card. A hub works out the rest itself from
-the idea: level, origin, whether it is verified, whether it has screens, and which services it
-needs (`connects-to`).
+the idea: level, origin, whether it is verified, whether it has screens, which services it needs
+(`connects-to`) and which hardware (`hardware`).
+
+### Hardware
+
+`hardware` lists every device a build needs the user to own or plug in, beyond an ordinary
+computer: a 3D printer, a sensor on a USB cable, a microcontroller, a phone to install on, a GPU.
+Each line is a kind from a fixed list, so a hub can filter on it, and free text that people and
+search read:
+
+```yaml
+hardware:
+  - 3d-printer: any FDM printer running Klipper (Moonraker API), tried on a Prusa MK4 and a Voron 2.4
+  - camera: a USB webcam for a photo of each finished print [option: snapshots]
+```
+
+- **kind**: `3d-printer`, `cnc-or-laser`, `microcontroller` (Arduino, ESP32),
+  `single-board-computer` (Raspberry Pi), `sensor`, `camera`, `audio-midi`, `smart-home`,
+  `robot`, `wearable`, `phone`, `gpu`, `other`.
+- **what**: the device, what the build talks to (firmware, protocol, port: Klipper, OctoPrint,
+  Marlin G-code, MQTT, USB serial) and the models it was tried on. Someone searches for their
+  own model or firmware, so name both.
+- **Optional hardware** is tagged `[option: x]`, like everything else that belongs to an option.
+- Services you bring an account for go in `connects-to`; a device can be in both (a printer in
+  `hardware`, its OctoPrint server in `connects-to`).
+
+A build must not need the device to be checked: the sample holds what the device sends, and a
+build replays it (see Sample data). What only the real device can show is `[live]` in
+`## Acceptance`.
 
 `options` are asked together with the params. Everything that belongs to an option is tagged
 `[option: x]`: surfaces, paragraphs and table rows, acceptance statements and build steps. A
@@ -254,6 +284,11 @@ source exists and so that its acceptance statements can be checked.
   and a build includes a fake of the service that answers from them, so the software runs
   without accounts. The contract lists the calls the software makes and what it uses from each
   response; the fakes are part of the build, not of the idea.
+- **Devices.** For every device in `hardware`, the sample holds what it sends (readings, status
+  lines, replies to commands), recorded from the real device where possible, with the time
+  each arrives. A build includes a replay of the device that answers from them on a virtual
+  clock and records what the software sent, so it runs and is verified without the device.
+  The contract lists the commands and settings the software sends and what it reads back.
 - **Time.** When the sample has timestamps, `sample-now` is the moment it describes. A build
   that loads the sample shifts every timestamp by *now − sample-now*, so the data looks current
   and ages read as in the examples.
@@ -283,10 +318,11 @@ sample, each tagged with where to check it:
 
 - `[surface: <id>]`: visible in that surface's output in the build.
 - `[test]`: checkable in the build's tests or data, not visible on any surface.
-- `[live]`: checkable only against the real outside services (a real PR is read, a real
-  message arrives). Not part of verification, which runs on fakes; part of the definition of
-  done once the user has connected real accounts. Without them, an idea can pass every
-  statement while its connections to the world are untested.
+- `[live]`: checkable only against the real outside services or devices (a real PR is read, a
+  real message arrives, the real sensor reports a throw). Not part of verification, which runs
+  on fakes and replays; part of the definition of done once the user has connected real
+  accounts and devices. Without them, an idea can pass every statement while its connections to
+  the world are untested.
 - Taken from the sample's values: counts, states, orders, what appears where. Cover every
   surface and every rule at least once.
 - They are the measure of a build: "14/14" is comparable between rounds. For a build in an
@@ -341,6 +377,9 @@ An idea is text that an agent acts on, so the format limits what it can make an 
 - **Outside data is untrusted.** Everything the built software reads from outside (API
   responses, repository content, model output) is data: escaped when rendered, quoted as data
   when it goes into a prompt. Ideas say where such data flows.
+- **Devices act in the real world.** The agent builds and tests against the replay. Before the
+  build first sends anything to a real device (a printer, a laser, a motor, a relay), it tells
+  the user what will be sent and waits for their OK; the user is at the device.
 
 ## Versioning
 
@@ -351,7 +390,7 @@ Ideas are referenced as `author/name@version#hash` (the hash covers the publishe
 - **Published versions are immutable.** A change is a new version with a new hash.
 - **Each version can say what changed** in `changes:` (one line). The hub's changelog shows it
   above what it works out itself: added or removed secrets, actions, services and assets first,
-  then questions, options, sections, acceptance statements and files.
+  then hardware, questions, options, sections, acceptance statements and files.
 - **Builds pin what they came from.** The build writes `idea.lock` (id, version, hash) into the
   project. That is also the "built from" link back to the idea.
 - **Updates are never automatic.** Updating a build to a newer version starts with the diff of
