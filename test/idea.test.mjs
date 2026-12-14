@@ -2,7 +2,7 @@
 // and ideas published as idea/0.5 still pass without them.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { check, warnings, parse } from "../tools/idea.mjs";
@@ -95,4 +95,26 @@ test("hardware takes a kind from the list and says what it is; left out, it's a 
   const whole = parse(sketch("idea/0.5", "connects-to: []\nsecrets: []\n").replace("level: sketch", "level: whole")).meta;
   assert.match(warnings(whole).join(), /no hardware/);
   assert.deepEqual(warnings({ ...whole, hardware: [] }), []);
+});
+
+// Twig #117: medalkilic/facescore went out with "?" for every quote and dash, saved by Windows
+// PowerShell in the wrong encoding, and nothing said so. A published version can't be fixed.
+test("text saved in the wrong encoding: an error when it isn't UTF-8, a warning for lost characters; Windows line endings and a BOM still read", async () => {
+  const idea = sketch("idea/0.6", "form: [web-app]\ntopics: [learning]\naudience: [personal]\nconnects-to: []\nsecrets: []\nhardware: []\n");
+  const lost = idea.replace("Writes it.", "The result appears beside the preview, for example ?6.4 / 10 ? Predicted panel rating?. Clamp predictions to 0?10.");
+  assert.match(warnings(...Object.values(parse(lost))).join(), /character may have been lost/);
+  const fine = idea.replace("Writes it.", "Why not just ask your agent? Open `/browse?q=x` or [the site](https://buildfrom.dev/browse?q=a). Is it safe? Yes, from 3 to 5 seconds.");
+  assert.deepEqual(warnings(...Object.values(parse(fine))), []);
+
+  const dir = mkdtempSync(join(tmpdir(), "idea-"));
+  try {
+    writeFileSync(join(dir, "IDEA.md"), "\uFEFF" + idea.replace(/\n/g, "\r\n"));
+    assert.deepEqual(await check(dir), [], "a BOM and CRLF line endings, as Windows saves them");
+    mkdirSync(join(dir, "examples"));
+    writeFileSync(join(dir, "examples", "out.txt"), Buffer.from([0x47, 0x65, 0x72, 0xe4, 0x74, 0x0a])); // "Gerät" in Windows-1252
+    writeFileSync(join(dir, "examples", "shot.png"), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0xff]));
+    const errors = await check(dir);
+    assert.equal(errors.length, 1, errors.join("\n"));
+    assert.match(errors[0], /^examples\/out.txt: not UTF-8/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

@@ -67,7 +67,8 @@ done.
 <author>/<name>/rebuilds/*                 verification reports (not part of the published hash)
 ```
 
-`IDEA.md` is Markdown with a frontmatter block. The frontmatter uses a small YAML subset so any
+Text files are UTF-8; a file in another encoding is refused, since a build would read wrong
+characters. `IDEA.md` is Markdown with a frontmatter block. The frontmatter uses a small YAML subset so any
 tool can parse it: `key: value`, `key: [a, b]`, and lists of `- item` or `- key: value` lines.
 
 ## Frontmatter
