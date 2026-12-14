@@ -81,8 +81,8 @@ test("a part names what it uses from its core, and is verified on a core version
 });
 
 // FORMAT.md "Hardware": a kind from the list (what a hub filters on) and what it is; optional
-// hardware names a declared option. Left out, every level gets a warning, never an error.
-test("hardware takes a kind from the list and says what it is; left out, it's a warning at every level", async () => {
+// hardware names a declared option. Left out, it means none: no warning (twig #124).
+test("hardware takes a kind from the list and says what it is; left out, the checker says nothing", async () => {
   const hw = (lines, extra = "") => sketch("idea/0.6", `form: [cli]\ntopics: [home]\naudience: [personal]\n${extra}hardware:\n${lines.map((l) => `  - ${l}\n`).join("")}`);
   const about = (errors) => errors.filter((e) => /hardware/.test(e));
   assert.deepEqual(about(await errorsOf(hw(["3d-printer: any FDM printer running Klipper, tried on a Prusa MK4", "camera: a USB webcam [option: snapshots]"], "options:\n  - snapshots: A photo of each print (default no)\n"))), []);
@@ -93,8 +93,7 @@ test("hardware takes a kind from the list and says what it is; left out, it's a 
   assert.match(bad[2], /unknown option snapshots/);
   assert.match(bad[3], /write it as - <kind>: <what>/);
   const whole = parse(sketch("idea/0.5", "connects-to: []\nsecrets: []\n").replace("level: sketch", "level: whole")).meta;
-  assert.match(warnings(whole).join(), /no hardware/);
-  assert.deepEqual(warnings({ ...whole, hardware: [] }), []);
+  assert.deepEqual(warnings(whole), []);
 });
 
 // Twig #117: medalkilic/facescore went out with "?" for every quote and dash, saved by Windows

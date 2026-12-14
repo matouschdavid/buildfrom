@@ -128,7 +128,7 @@ ${list(meta.secrets, (x) => `- secret ${x.key}: ${x.value}`)}
 
 ## Hardware the build needs
 
-${meta.hardware === undefined ? "Not declared: ask the user whether a device is involved." : list(meta.hardware, (h) => `- ${h.key}: ${h.value}`)}
+${list(meta.hardware, (h) => `- ${h.key}: ${h.value}`)}
 
 ---
 

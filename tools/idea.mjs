@@ -187,8 +187,7 @@ export function lostCharacters(text) {
 export function warnings(meta, body = "") {
   const lost = lostCharacters([meta.title, meta.summary].filter(Boolean).join("\n") + "\n" + body);
   const encoding = lost.length ? [`text: "?" where a character may have been lost when a file was saved (${lost.slice(0, 2).map((l) => `"${l.text}"`).join(", ")}${lost.length > 2 ? `, ${lost.length - 2} more` : ""}): save the idea's files as UTF-8 and write the characters again`] : [];
-  const out = meta.hardware === undefined ? ['frontmatter: no hardware, so readers see "not declared" (write hardware: [] when a build needs no device)'] : [];
-  out.unshift(...encoding);
+  const out = [...encoding];
   if (meta.level === "whole" || meta.level === "core") return out; // check() fails the rest instead
   out.push(...DECLARED.filter((k) => meta[k] === undefined).map((k) => `frontmatter: no ${k}, so readers see "not declared" (write ${k}: [] when none)`));
   if ([].concat(meta.extends ?? []).length && !fromTheCore(body)) out.push("a part names what it uses from its core under ## Contract, ### From the core");
@@ -254,7 +253,7 @@ export async function check(dir, { runSampleCheck = true } = {}) {
     else if (!existsSync(join(dir, s.file))) errors.push(`surface ${s.id}: example ${s.file} missing`);
   }
   for (const tag of body.matchAll(/\[option:\s*([\w-]+)\]/g)) if (!options.has(tag[1])) errors.push(`text: unknown option ${tag[1]}`);
-  if (meta.hardware !== undefined && !Array.isArray(meta.hardware)) errors.push("frontmatter: hardware is a list of `- <kind>: <what>` lines, or [] when none");
+  if (meta.hardware !== undefined && !Array.isArray(meta.hardware)) errors.push("frontmatter: hardware is a list of `- <kind>: <what>` lines; leave it out when none");
   for (const h of (Array.isArray(meta.hardware) ? meta.hardware : []).map(hardwareOf)) {
     if (!h.kind) { errors.push(`hardware ${h.text}: write it as - <kind>: <what>, with a kind from ${HARDWARE.join(", ")}`); continue; }
     if (!HARDWARE.includes(h.kind)) errors.push(`hardware ${h.kind}: not one of ${HARDWARE.join(", ")}`);
