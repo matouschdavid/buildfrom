@@ -16,14 +16,14 @@ const REF = /^([a-z0-9][a-z0-9-]*)\/([a-z0-9][a-z0-9-]*)(?:@(\d+\.\d+\.\d+))?$/;
 const defaultOn = (description) => /default[:\s]+(yes|on)\b/i.test(description);
 
 // What the idea says it needs from outside the project. A list the idea leaves out is "not
-// declared", which isn't the same as "none" ([]).
+// declared", which isn't the same as "none" ([]); hardware left out is none.
 export function needs(meta, picked = () => true) {
   const section = (label, list, show) => {
     const lines = [`  ${label.padEnd(22)}${!list ? "not declared" : list.length ? "" : "none"}`];
     for (const x of list ?? []) lines.push(`    - ${show(x)}`);
     return lines;
   };
-  const services = meta["connects-to"], hardware = meta.hardware?.filter(picked), secrets = meta.secrets?.filter(picked), actions = meta.actions?.filter(picked);
+  const services = meta["connects-to"], hardware = (meta.hardware ?? []).filter(picked), secrets = meta.secrets?.filter(picked), actions = meta.actions?.filter(picked);
   return [
     ...section("Services it needs:", services, (s) => s),
     ...section("Hardware it needs:", hardware, (h) => `${h.key}: ${h.value}`),

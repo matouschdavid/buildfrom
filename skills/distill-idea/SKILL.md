@@ -45,7 +45,7 @@ author: name the original artifact in `## Decisions` or a sources line only if t
 **Without a terminal** (a chat app, or a sandbox without network): you can't run
 `npx buildfrom check`, so check by hand against FORMAT.md before handing anything over:
 `spec: idea/0.6`, every required frontmatter field (`form`, `topics` and `audience` only with
-values from FORMAT.md's lists; `connects-to`, `secrets` and `hardware`, `[]` when none), and exactly the
+values from FORMAT.md's lists; `connects-to` and `secrets`, `[]` when none; `hardware` only when the build needs a device), and exactly the
 sections the level asks for in the order of FORMAT.md's table (every level has `## Decisions`;
 `## Beyond the core` only a core; a part's `## Contract` starts with `### From the core`).
 Save every file as UTF-8. Give the author the files to download and the folder they go in (`<name>/IDEA.md`, `examples/`,
@@ -227,8 +227,9 @@ inventory, not the README:
 
 - **How people find it**: `form`, `topics` and `audience` as the author confirmed them in step 2
   (a sketch that skipped it: suggest them now, as step 2 describes).
-- **What it needs**: always write `connects-to`, `secrets` and `hardware`, at every level, as `[]`
-  when there are none. Left out, readers see "not declared" and can't tell it from none. Each
+- **What it needs**: always write `connects-to` and `secrets`, at every level, as `[]` when there
+  are none. Left out, readers see "not declared" and can't tell it from none. Write `hardware` only
+  when the build needs a device: left out, it means none, so don't write `hardware: []`. Each
   hardware line is a kind from FORMAT.md's list and what it is: the device, what the build talks
   to (firmware, protocol, port) and the models it was tried on, since people search for their
   own model or firmware. Tag optional hardware `[option: x]`.

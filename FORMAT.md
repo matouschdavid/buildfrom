@@ -90,7 +90,7 @@ topics: [developer-tools, team-rituals]   # what it is for, from the list below 
 audience: [personal, team]        # who uses it, from the list below (1–3)
 extends: []                       # ideas this one adds to, as author/name@version
 connects-to: [git, linear]        # outside services the user must bring; [] when none
-hardware: []                      # devices the user must own or plug in, "- <kind>: <what>"; [] when none
+# hardware:                       # devices the user must own or plug in, "- <kind>: <what>"; only when there are any
 params:                           # what the agent asks the user before building
   - tracker: Which issue tracker, if any (Linear, Jira, GitHub Issues, none)
 options:                          # optional features, built only if the user says yes
@@ -116,8 +116,8 @@ Required for every level: `spec`, `id`, `version`, `title`, `summary`, `author`,
 `level`, `origin`, `form`, `topics`, `audience`. Required for `whole` and `core`: `surfaces`,
 `connects-to` and `secrets` (`[]` when none), plus `sample` when the software reads data. A
 sketch should write `connects-to` and `secrets` too: left out, a hub shows them as not declared,
-and the checker warns. Every level should write `hardware` (`[]` when a build needs no device):
-left out, a hub shows it as not declared and the checker warns. An `idea/0.5` idea is still valid
+and the checker warns. An idea that needs a device must declare it under `hardware`; left out, it
+means the build needs none, so there is no need to write `hardware: []`. An `idea/0.5` idea is still valid
 without `form`, `topics` and `audience`.
 
 ### Finding an idea
@@ -145,7 +145,7 @@ the idea: level, origin, whether it is verified, whether it has screens, which s
 
 `hardware` lists every device a build needs the user to own or plug in, beyond an ordinary
 computer: a 3D printer, a sensor on a USB cable, a microcontroller, a phone to install on, a GPU.
-Each line is a kind from a fixed list, so a hub can filter on it, and free text that people and
+An idea that needs a device must declare it; left out, the field means none. Each line is a kind from a fixed list, so a hub can filter on it, and free text that people and
 search read:
 
 ```yaml
