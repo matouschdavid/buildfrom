@@ -90,7 +90,6 @@ topics: [developer-tools, team-rituals]   # what it is for, from the list below 
 audience: [personal, team]        # who uses it, from the list below (1–3)
 extends: []                       # ideas this one adds to, as author/name@version
 connects-to: [git, linear]        # outside services the user must bring; [] when none
-# hardware:                       # devices the user must own or plug in, "- <kind>: <what>"; only when there are any
 params:                           # what the agent asks the user before building
   - tracker: Which issue tracker, if any (Linear, Jira, GitHub Issues, none)
 options:                          # optional features, built only if the user says yes
