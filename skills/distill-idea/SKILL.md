@@ -21,6 +21,13 @@ not inside the idea folder.
 go wrong: thresholds, orderings, output text, data shapes. Distill behaviour from the code and the
 running software; use docs for intent; ask the author only what code can't tell.
 
+**Written in English.** Everyone browsing the hub should be able to read the idea, so write it in
+English whatever language the author chats in: `IDEA.md` with its frontmatter, the descriptions of
+the examples, the acceptance statements. Tell the author so in one line, in their language; if they
+explicitly want another one, use that. The software keeps its own language: leave its screens,
+output and sample data as they are, quote its texts as it shows them, and say in `## What it does`
+which language it uses. Translating a published idea means publishing a new version of it.
+
 **Software that lives in a chat app.** Some projects are no code folder but an artifact, a
 skill, project instructions, scheduled tasks and connectors in the author's chat app. Their code
 is what you can read: the artifact's source, the skill's files, the tasks' prompts, the
