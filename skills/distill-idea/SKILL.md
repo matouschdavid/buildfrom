@@ -17,6 +17,10 @@ Write the idea where the author keeps ideas; if they have no place for them, int
 in the project. Scripts that make the idea (sample generators) go next to it, in `ideas/tools/`,
 not inside the idea folder.
 
+**The idea folder holds only what gets published**: `IDEA.md`, `examples/`, `files/` and the
+reports in `rebuilds/`. Working files (`distill-notes.md`, briefs, screenshots and raw output of
+the rebuilds) go into the work folder, `<name>.work/` next to the idea folder.
+
 **Code over docs.** What a project's docs say and what its code does differ exactly where builds
 go wrong: thresholds, orderings, output text, data shapes. Distill behaviour from the code and the
 running software; use docs for intent; ask the author only what code can't tell.
@@ -56,7 +60,7 @@ values from FORMAT.md's lists; `connects-to` and `secrets`, `[]` when none; `har
 sections the level asks for in the order of FORMAT.md's table (every level has `## Decisions`;
 `## Beyond the core` only a core; a part's `## Contract` starts with `### From the core`).
 Save every file as UTF-8. Give the author the files to download and the folder they go in (`<name>/IDEA.md`, `examples/`,
-`files/`). Step 7 then runs in new chats the author starts (see "In a chat app without subagents").
+`files/`); working files go into `<name>.work/` beside that folder, not in it. Step 7 then runs in new chats the author starts (see "In a chat app without subagents").
 
 **Nothing is published unless the author asks.** The skill ends with files and a report; step 9
 publishes to a buildfrom hub only on the author's explicit request.
@@ -114,7 +118,7 @@ new core version, and every part points to a version.
 adds, and which pieces of the core's contract it uses. That list is the plan for the parts.
 
 **Order.** Distill, verify and publish the core first. Then one part at a time, each in its own
-folder (`<ideas>/<author>/<part>/`) with its own `distill-notes.md`, going through steps 1–8
+folder (`<ideas>/<author>/<part>/`) with its own work folder, going through steps 1–8
 again for what the part adds.
 
 **What a part's idea holds.**
@@ -145,7 +149,7 @@ again for what the part adds.
 
 ## 1. Inventory from the code
 
-Write `distill-notes.md` next to the idea (not published) with these lists. Each item points to
+Write `<name>.work/distill-notes.md` (not published) with these lists. Each item points to
 the file and line it came from.
 
 1. **Surfaces.** Every place a user meets the software: pages and screens, CLI commands and their
@@ -314,20 +318,25 @@ approval, say what and why before you start it, and carry on with whatever doesn
    <How to run it: PORT=<free port> for servers, the command names for CLIs.> Stop servers you start.
    Keep GUESSES.md: every decision the idea left open (needed / chose / confidence), how you used
    the examples, and every conflict between parts of the idea.
+   GUESSES.md gets published: write paths in it relative to the trial folder, and the idea's
+   files as IDEA.md names them (examples/...). Never an absolute path, also not in quoted output.
    Self-check against ## Acceptance and say which statements you believe pass.
    Final report under 500 words.
    ```
 
-3. **Capture the rebuild's surfaces** the same way as step 5, next to the originals.
+3. **Capture the rebuild's surfaces** the same way as step 5, into
+   `<name>.work/round-<n>/`, with its raw test output.
 4. **Score with a second fresh agent** that didn't build it: give it `## Acceptance`, the
    rebuild's examples and test output, and the original examples. Ask for pass / fail / can't
    tell per statement with one line of evidence, a per-surface comparison, and the idea's own
-   defects. Don't score it yourself: you know what the idea meant.
+   defects. Its report gets published too, so give it the brief's rule on paths. Don't score it
+   yourself: you know what the idea meant.
 5. **Fold back.** Each failed statement, low-confidence guess and conflict goes into the idea or
    is accepted on purpose (Known gaps, Make it yours). Bump the version and repeat into a new
    trial folder. Stop when acceptance passes and the surfaces match, or after three rounds.
 6. Write `verified: <version>, <date>, <whole|core>, acceptance <passed>/<total>, <rounds>
-   rebuilds` and keep the reports in `rebuilds/`.
+   rebuilds` and keep each round's two reports, `GUESSES.md` and the score as `SCORE.md`, in
+   `rebuilds/round-<n>/`. Everything else from the rounds stays in the work folder.
 
 **Verifying a part** proves the part works on exactly the core version in its `extends:`:
 
@@ -349,7 +358,7 @@ approval, say what and why before you start it, and carry on with whatever doesn
 one), new chats are the fresh agents and the author carries the files between them. Don't rebuild
 or score in this chat: you have seen the original.
 
-1. Write two briefs next to the idea, `rebuilds/REBUILD.md` and `rebuilds/SCORE.md`, filled in.
+1. Write two briefs, `<name>.work/REBUILD.md` and `<name>.work/SCORE.md`, filled in.
    `REBUILD.md` is the brief from point 2 with these changes: the inputs are `IDEA.md` and every
    file it lists, uploaded with the brief; build in the chat's code sandbox (a web page as an
    artifact or one HTML file, a CLI or service as files with tests run there); nobody answers
@@ -359,12 +368,13 @@ or score in this chat: you have seen the original.
 2. Tell the author, step by step:
    - Start a new chat, outside any project that holds the original, with memory off or paused
      for it, so it knows nothing of this one.
-   - Upload `rebuilds/REBUILD.md`, `IDEA.md`, `examples/` and `files/`, and send "Follow
-     REBUILD.md". Save everything it gives back into `rebuilds/round-<n>/`. Screens it can't
+   - Upload `<name>.work/REBUILD.md`, `IDEA.md`, `examples/` and `files/`, and send "Follow
+     REBUILD.md". Save everything it gives back into `<name>.work/round-<n>/`. Screens it can't
      show: open the rebuild and take the screenshots at the size of the originals.
-   - Start a second new chat the same way. Upload `rebuilds/SCORE.md`, `IDEA.md`, `examples/`
-     and `rebuilds/round-<n>/`, send "Follow SCORE.md", and bring its answer back here.
-3. Fold back as in point 5, one round folder each time. A surface that couldn't run in the
+   - Start a second new chat the same way. Upload `<name>.work/SCORE.md`, `IDEA.md`, `examples/`
+     and `<name>.work/round-<n>/`, send "Follow SCORE.md", and bring its answer back here.
+3. Fold back as in point 5, one round folder each time, and keep the reports as in point 6.
+   A surface that couldn't run in the
    sandbox is scored from the code and the tests: say so in the report, and never count
    `can't tell` as passed.
 
@@ -375,7 +385,28 @@ points 1–6 as written.
 Stop the servers you started. A server a subagent started may be hidden from you by the sandbox:
 give the user the port and the command to stop it.
 
-## 8. Report
+## 8. Check what goes out, then report
+
+First make the idea folder publishable as it is:
+
+```sh
+npx buildfrom publish <idea> --dry-run   # publishes nothing; no sign-in
+```
+
+If the idea's version is already published, raise `version` in IDEA.md first, and the version in
+`verified:` with it; otherwise the command asks for a newer one or sets it itself.
+
+Fix what it calls possibly private and run it again until only findings that belong in the idea are
+left (`/home/pi` on a Raspberry Pi, a public contact address); name those to the author in the
+report. Then compare the files that go out with the folder: a file it left out is either missing
+from IDEA.md or belongs in the work folder.
+
+Where you can't run it, or it stops at a finding that stays, do the same by hand: list every file in the idea folder, and search the
+text files, reports included, for absolute paths (`/Users/`, `/home/`, `C:\Users\`), email
+addresses and keys.
+
+Then list for the author exactly the files that go out, and say that the work folder isn't
+published.
 
 Tell the author where the idea is, its level and origin, what the core covers and what was left
 beyond it, the example pairs, the acceptance score per round, what was accepted rather than
