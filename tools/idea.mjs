@@ -247,6 +247,7 @@ export async function check(dir, { runSampleCheck = true } = {}) {
   const extendsList = [].concat(meta.extends ?? []);
   if (full && extendsList.length && !fromTheCore(body)) errors.push("a part copies what it uses from its core's contract under ## Contract, ### From the core");
   if (meta.verified) {
+    if (typeof meta.verified !== "string" || !/^\d+\.\d+\.\d+,\s*\d{4}-\d{2}-\d{2},.*\bacceptance\s+\d/.test(meta.verified)) errors.push("frontmatter: verified is only for a rebuild that was scored: <version>, <date>, <level>, acceptance <passed>/<total>, <n> rebuilds. Leave it out when the idea isn't tested yet");
     const on = String(meta.verified).match(/,\s*on\s+(\S+)\s*$/)?.[1];
     if (extendsList.length && !on) errors.push(`frontmatter: a part's verified names the core version it was rebuilt on: verified: …, on ${extendsList[0]}`);
     if (on && !extendsList.includes(on)) errors.push(`frontmatter: verified is on ${on}, which is not in extends`);

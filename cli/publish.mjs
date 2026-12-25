@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { parse, check, warnings, sortFiles, requiredFiles, isNewer, nextVersion, setField, setChanges } from "../tools/idea.mjs";
 import { privacyFindings } from "../tools/publish.mjs";
 import { api, HubError } from "./hub.mjs";
+import { authorVerified } from "./get.mjs";
 import { signedIn } from "./login.mjs";
 import { confirm, choose, text, c, close, state } from "./ask.mjs";
 
@@ -110,14 +111,13 @@ export async function publish(hub, dirArg, flags = {}) {
   try {
     for (const f of files) { mkdirSync(dirname(join(stage, f)), { recursive: true }); copyFileSync(join(dir, f), join(stage, f)); }
     const errors = await check(stage);
-    if ((meta.level === "whole" || meta.level === "core") && !meta.verified)
-      errors.push(`a ${meta.level} idea is published after a rebuild from itself (verified:). The distill-idea skill does that: npx buildfrom distill`);
     if (errors.length) { close(); throw new HubError(`The idea doesn't pass the checks:\n${errors.map((e) => `- ${e}`).join("\n")}`); }
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }
 
   for (const w of warnings(meta, parse(md).body)) console.log(c.dim(`  Warning: ${w}`));
+  if (meta.level !== "sketch" || meta.verified) console.log(`  Tested: ${authorVerified(meta.verified, version)}${meta.verified ? "" : c.dim(" (it's published with this label; the distill-idea skill tests it, now or for a later version)")}`);
   const bytes = files.reduce((n, f) => n + statSync(join(dir, f)).size, 0);
   console.log(`\n  ${files.length} files · ${(bytes / 1048576).toFixed(1)} MB → ${c.bold(`${id}@${version}`)} on ${hub}`);
   if (flags.dryRun) {

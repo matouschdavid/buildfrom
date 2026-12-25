@@ -1,7 +1,7 @@
 ---
 name: distill-idea
 description: >-
-  Turn a project (a running product, a prototype, a spike, or just a plan) into a shareable idea in the idea format: IDEA.md, examples of every surface, sample data and acceptance statements, then verify it by having a fresh agent rebuild it from the idea alone and scoring the rebuild. Works for any kind of software (web apps, CLIs, services, bots, libraries, and software that lives in a chat app: artifacts, skills, project instructions, scheduled tasks) and any size: small projects whole, big ones as a core plus parts. Runs in a coding agent or in a chat app. Use when the user wants to share, publish or "open spec" a project, distill a spike into a starting point for a real implementation, define a project in a standard way, or extract an idea from a codebase or a chat artifact (a claude.ai artifact link or its HTML).
+  Turn a project (a running product, a prototype, a spike, or just a plan) into a shareable idea in the idea format: IDEA.md, examples of every surface, sample data and acceptance statements, then offer to test it by having a fresh agent rebuild it from the idea alone and scoring the rebuild. Works for any kind of software (web apps, CLIs, services, bots, libraries, and software that lives in a chat app: artifacts, skills, project instructions, scheduled tasks) and any size: small projects whole, big ones as a core plus parts. Runs in a coding agent or in a chat app. Use when the user wants to share, publish or "open spec" a project, distill a spike into a starting point for a real implementation, define a project in a standard way, or extract an idea from a codebase or a chat artifact (a claude.ai artifact link or its HTML).
 ---
 
 # Distill an idea from a project
@@ -67,9 +67,10 @@ publishes to a buildfrom hub only on the author's explicit request.
 
 ## 0. Scope, level and origin
 
-First tell the author in one line what they're in for: roughly 45 minutes for a small whole idea,
-with a few helper agents, plus the time questions and approvals wait for them; more for a core plus
-parts, since each part is verified on its own; a sketch is much shorter.
+First tell the author in one line what they're in for: for a small whole idea roughly 45
+minutes with the test, which uses a few helper agents, or 20 without it (recommended, but their
+choice in step 7), plus the time questions and approvals wait for them; more for a core plus parts,
+since each part is tested on its own; a sketch is much shorter.
 
 Decide with the author, before reading deeply:
 
@@ -99,7 +100,7 @@ For a `core`, everything below applies to the core only.
 ### A core plus parts
 
 A big project is one `core` idea plus part ideas that extend it. Each is its own idea, distilled,
-verified and published on its own, core first.
+tested and published on its own, core first.
 
 **Choose the core so parts can build on it.** The core is not just the smallest demo: it holds
 what every part needs. List the parts with the author first (a part maps well to an epic or a
@@ -117,13 +118,13 @@ new core version, and every part points to a version.
 `## Beyond the core` lists each part in a few lines: its planned id (`<author>/<part>`), what it
 adds, and which pieces of the core's contract it uses. That list is the plan for the parts.
 
-**Order.** Distill, verify and publish the core first. Then one part at a time, each in its own
+**Order.** Distill, test (step 7) and publish the core first. Then one part at a time, each in its own
 folder (`<ideas>/<author>/<part>/`) with its own work folder, going through steps 1–8
 again for what the part adds.
 
 **What a part's idea holds.**
 
-- `extends: [<author>/<core>@<version>]`: the core version it was built and verified on, with
+- `extends: [<author>/<core>@<version>]`: the core version it was built on (and tested on, if it was), with
   the author's handle as on the hub. Usually `level: whole` (the part is described completely);
   a part may also be a `sketch`, or a `core` of its own when it is big.
 - Everything else describes **only what the part adds**. No `## Beyond the core` (unless the part
@@ -274,9 +275,24 @@ inventory, not the README:
 npx buildfrom check <idea>     # must print ok
 ```
 
-## 7. Verify: rebuild and score
+## 7. Test it: rebuild and score (the author's choice)
 
 Skip for a sketch.
+
+**Offer the test, with its cost.** A fresh agent rebuilds the idea from its text alone and a second
+one scores the result: about 30 minutes for a small idea, without the author, and at least three
+helper agents, which use the author's plan or tokens (in a chat app: two new chats the author
+starts). Recommend it: it finds what the idea forgets to say, and readers see the score. Say what
+happens without it: the idea can be published all the same, labelled **Not tested yet**, and the
+test can follow in a later version. Put this and the approvals below into one message with two
+answers, "Test it" and "Publish without the test".
+
+**When the author declines**, go to step 8 and leave `verified:` out of IDEA.md. Never write it for
+a test that was declined, stopped before the score, or done by you in this session: the line says
+that a fresh agent rebuilt the idea and somebody else scored it. Don't ask again; name the missing
+test in the report. When a published idea was tested in an earlier version and this version isn't,
+its `verified:` line stays as it is and keeps naming the earlier version, which readers see. A part
+that moves to a new core version without a test drops the line.
 
 **Get every approval first** (if you can start fresh agents; otherwise go to "In a chat app
 without subagents" below). This step runs long without the author, and one unanswered prompt
@@ -308,7 +324,8 @@ approval, say what and why before you start it, and carry on with whatever doesn
    Do not read anything else under <parent of the original and the ideas>; looking at the
    original or an earlier rebuild invalidates the test.
    Build in <empty trial folder>; write nothing outside it. New project, not an existing codebase.
-   The user's answers (you can't ask): <one line per param, using the sample's values>;
+   The user's answers (you can't ask, also where the prompt says to: decide yourself and log it in
+   GUESSES.md): <one line per param, using the sample's values>;
    options: <the author's choice>; hosting local only; the plan-before-acting step approves
    nothing outside the folder: no installs, no network, no accounts.
    Scope: <the whole idea | the core only | the part, added to the core build in <its folder>>,
@@ -393,8 +410,9 @@ First make the idea folder publishable as it is:
 npx buildfrom publish <idea> --dry-run   # publishes nothing; no sign-in
 ```
 
-If the idea's version is already published, raise `version` in IDEA.md first, and the version in
-`verified:` with it; otherwise the command asks for a newer one or sets it itself.
+If the idea's version is already published, raise `version` in IDEA.md first (the version in
+`verified:` only when this is what was rebuilt); otherwise the command asks for a newer one or sets
+it itself.
 
 Fix what it calls possibly private and run it again until only findings that belong in the idea are
 left (`/home/pi` on a Raspberry Pi, a public contact address); name those to the author in the
@@ -409,8 +427,9 @@ Then list for the author exactly the files that go out, and say that the work fo
 published.
 
 Tell the author where the idea is, its level and origin, what the core covers and what was left
-beyond it, the example pairs, the acceptance score per round, what was accepted rather than
-fixed, anything private removed, and what still needs their decision. Don't publish yet.
+beyond it, the example pairs, the acceptance score per round (or that it is not tested yet), what
+was accepted rather than fixed, anything private removed, and what still needs their decision. Don't
+publish yet.
 
 ## 9. Publish (only when the author asks)
 
@@ -440,9 +459,11 @@ files and anything private-looking. Don't answer its questions for them with `--
 
 - Fix privacy findings in the idea rather than publishing them anyway, unless the author confirms
   one is fine (a licence naming its author). `distill-notes.md` is never published.
-- `whole` and `core` ideas need `verified:` (step 7).
+- A `whole` or `core` idea without `verified:` (step 7) is published with the label Not tested yet.
+  To test it later, raise `version` first (a published one never changes), then run step 7, so that
+  `verified:` names the version you publish.
 - **Core first.** The hub refuses a part until the core version in its `extends:` is published
   there. A new core version doesn't move its parts: each part keeps pointing to
-  the version it was verified on until it is verified on the new one and published as a new
-  version of the part.
+  the version it was built on until a new version of the part, tested on the new core or labelled
+  Not tested yet, extends it.
 - Never handle the author's token; it lives in their config, written by `buildfrom login`.

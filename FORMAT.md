@@ -19,7 +19,7 @@ the author hit). It never requires a particular stack.
 Not every idea can or should be rebuilt from its description alone. An idea says how much it
 claims with `level`:
 
-| Level | For | What it claims | Verified by |
+| Level | For | What it claims | Tested by |
 |---|---|---|---|
 | `sketch` | An idea nobody has built yet, or one shared quickly | What it should do and why. The agent designs the rest with the user. | Structure check only |
 | `whole` | Small projects: a tool, a dashboard, a bot, a library | Everything. A build from the idea behaves like the original and passes its acceptance statements. | Rebuilding all of it |
@@ -36,8 +36,9 @@ on its own. A part has any level and describes only what it adds to the core:
   promises; anything else needs a new core version, or the part defines it itself.
 - **Its sample adds to the core's.** Same invented organisation, same ids, same `sample-now`,
   holding only what the part adds; a build loads it after the core's sample.
-- **Verified on the core.** A part is rebuilt on top of a build of exactly the core version it
-  extends, and its `verified` line names that version (see Verification).
+- **Tested on the core.** A part is rebuilt on top of a build of exactly the core version it
+  extends, and its `verified` line names that version (see Verification). A part may be published
+  while it or its core is not tested yet; each carries its own label.
 
 ## Origins
 
@@ -106,7 +107,7 @@ surfaces:                         # one per surface: <id>: <kind> — <example> 
   - note: command — examples/note.txt — `standup` on the sample repository, the default output
   - week: command — examples/week.txt — `standup --week`, grouped by day
   - post: message — examples/post.png — the note as posted in Slack [option: slack]
-verified: 1.0.0, 2026-11-28, whole, acceptance 14/14, 1 rebuild   # written by verification; a part adds ", on author/core@version"
+verified: 1.0.0, 2026-11-28, whole, acceptance 14/14, 1 rebuild   # only after verification, left out until then; a part adds ", on author/core@version"
 changes: Adds the weekly view and a Slack option   # optional: what this version changed, one line
 ---
 ```
@@ -338,7 +339,11 @@ what a real build does instead, if known.
 
 ## Verification
 
-An idea of level `whole` or `core` is published only after it has been rebuilt from itself.
+Rebuilding an idea from itself is how its author finds out whether it says enough. It is
+recommended for every `whole` and `core` idea, and it isn't required: an idea without a `verified`
+line can be published, and a hub labels it **Not tested yet**. The test can follow in a later
+version. `verified` is written only after a rebuild was scored, with the version that was rebuilt:
+never for a test that was skipped, stopped halfway or done by whoever wrote the idea.
 
 1. **Check.** `node tools/check-idea.mjs <idea>`: frontmatter, sections for the level and their
    order, one example per surface, assets present, sample against its schema and check.
@@ -362,7 +367,8 @@ An idea of level `whole` or `core` is published only after it has been rebuilt f
 
 Rebuilding up to the first credential is cheap (no accounts, no keys, nothing outside a folder)
 and catches most of what an idea forgets: the agent can't ask the author, so every gap shows up
-as a guess or a failed statement. A `sketch` is not rebuilt; it is checked for structure only.
+as a guess or a failed statement. A `sketch` is not rebuilt; it is checked for structure only,
+and claims no more than that.
 
 ## Trust
 
