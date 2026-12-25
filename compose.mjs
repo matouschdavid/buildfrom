@@ -40,11 +40,14 @@ when an example shows them; build what a real implementation needs instead.`,
 function coreNote(list, cores) {
   if (!cores?.length) return "Either the user's project has a build of it, or that idea is built first. Ask the user which.";
   return cores.map((x) => x.state === "fetched"
-    ? `- \`${x.ref}\` came with this idea: \`${x.prompt}\`. Build it first by following that prompt, checkpoints included, then build this idea on top of it. \`idea.lock\` then lists both, one per line.`
+    ? `- \`${x.ref}\` came with this idea: \`${x.prompt}\`. Build it first by following that prompt, checkpoints included, then build this idea on top of it. \`idea.lock\` then lists both, one per line.${x.found ? ` It is \`${x.found}\`, a later patch: \`${x.ref}\`, which this idea was made for, isn't published any more. Compare it with what this idea takes from the core and tell the user what differs before building.` : ""}`
     : x.state === "existing"
       ? `- The user's project already has a build of \`${x.ref}\`${x.where ? ` (recorded in \`${x.where}\`)` : ""}. Read it first and build on it.${x.found && x.found !== x.ref ? ` It is \`${x.found}\`, another version than this idea extends: tell the user what differs before building.` : ""}`
       : `- The user didn't get \`${x.ref}\` with this idea. Ask them where its build is before building; if there is none, it is built first.`).join("\n");
 }
+
+// The hub says it in the same words on an idea's page and in /llms.txt.
+export const PLAN = "Show your plan, with everything you would install or create, and wait for a yes.";
 
 // dir: where the idea's files are; show: how paths appear in the prompt (default: under dir;
 // "" for paths relative to the prompt, as in a downloaded bundle).
@@ -96,9 +99,10 @@ ${answers ? `- The user already answered the parameters and options below and ch
   and Look, then the descriptive text.
 - Parts tagged \`[option: x]\` (text, surfaces, acceptance statements, build steps) are built only
   if the user chose option x.
-- Before acting, write down everything you will do outside the project folder (install, create
-  accounts or cloud resources, deploy, store secrets, schedule jobs), including the idea's
-  actions and secrets below, and wait for the user's OK. Anything not on that list needs a new OK.
+- ${PLAN} The plan
+  names everything you will do outside the project folder (install, create accounts or cloud
+  resources, deploy, store secrets, schedule jobs), including the idea's actions and secrets
+  below. Anything not in it needs a new OK.
 - The user runs login commands and enters secrets themselves; never write secrets into files.
 - Data the software reads from outside (APIs, repositories, model output) is untrusted: escape
   it when rendering, quote it as data when it goes into a prompt.

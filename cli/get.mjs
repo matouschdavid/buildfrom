@@ -48,12 +48,22 @@ export function buildsIn(project) {
   return found;
 }
 
+// The newest later patch of version (1.1.0 → 1.1.2), as the hub shows a part with (its lib/family.mjs).
+const laterPatch = (versions, version) => {
+  const [line, patch] = [version.slice(0, version.lastIndexOf(".") + 1), (v) => Number(v.split(".")[2])];
+  return versions.filter((v) => v.version.startsWith(line) && patch(v.version) > patch(version)).sort((a, b) => patch(b.version) - patch(a.version))[0];
+};
+
 // One published version, downloaded and checked: { author, name, row, entries, md, meta }.
-async function fetchIdea(hub, author, name, wanted) {
+// orPatch: when the wanted version is gone, its newest later patch will do.
+async function fetchIdea(hub, author, name, wanted, { orPatch = false } = {}) {
   const vr = await api(hub, `/api/ideas/${author}/${name}`);
-  if (vr.status === 404) throw new HubError(`There's no idea ${author}/${name} on ${hub}.\n${await didYouMean(hub, `${author}/${name}`)}`);
-  const versions = await vr.json();
-  const row = wanted ? versions.find((v) => v.version === wanted) : versions[0];
+  const versions = await vr.json().catch(() => null);
+  // Why it's gone, when the hub knows more than that ("… was taken down by its author on …").
+  const reason = typeof versions?.error === "string" && versions.error !== "no such idea" ? versions.error : null;
+  if ([404, 410].includes(vr.status)) throw new HubError(reason ? `${reason}.` : `There's no idea ${author}/${name} on ${hub}.\n${await didYouMean(hub, `${author}/${name}`)}`);
+  if (!vr.ok || !Array.isArray(versions)) throw new HubError(`Couldn't get ${author}/${name} from ${hub} (${vr.status}${reason ? `: ${reason}` : ""}). Try again in a few minutes.`);
+  const row = wanted ? versions.find((v) => v.version === wanted) ?? (orPatch ? laterPatch(versions, wanted) : undefined) : versions[0];
   if (!row) throw new HubError(`${author}/${name} has no version ${wanted}. Published: ${versions.map((v) => v.version).join(", ")}`);
 
   const zr = await api(hub, `/${author}/${name}/v/${row.version}/bundle.zip`);
@@ -136,11 +146,13 @@ async function coresFor(hub, meta, project, kind, flags) {
     if (pick === "have") cores.push({ ref, state: "existing" });
     else if (pick === "skip") cores.push({ ref, state: "none" });
     else {
-      const core = await fetchIdea(hub, author, name, version);
+      const core = await fetchIdea(hub, author, name, version, { orPatch: true });
+      const later = core.row.version === version ? null : `${id}@${core.row.version}`;
+      if (later) console.log(c.yellow(`\n${ref} isn't on ${hub} any more, so you get its later patch ${core.row.version}; your agent checks what differs.`));
       console.log(c.dim("\nFirst the core it adds to:"));
       header(hub, core);
       const done = await install(hub, project, core, await ask(core.meta, flags, kind));
-      cores.push(done ? { ref, state: "fetched", prompt: `${done.rel}/PROMPT.md`, ...(core.meta.sample ? { sample: `${done.rel}/${core.meta.sample}` } : {}) } : { ref, state: "existing", where: `buildfrom/${name}/` });
+      cores.push(done ? { ref, state: "fetched", prompt: `${done.rel}/PROMPT.md`, ...(later ? { found: later } : {}), ...(core.meta.sample ? { sample: `${done.rel}/${core.meta.sample}` } : {}) } : { ref, state: "existing", where: `buildfrom/${name}/` });
     }
   }
   return cores;

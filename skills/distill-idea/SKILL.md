@@ -9,7 +9,8 @@ description: >-
 The goal is an idea someone else's agent can build from: their version does what the original
 does, follows the same rules and starts from the same examples, and the idea is honest about how
 much it covers. The format is `FORMAT.md` (idea format v0.6) next to this skill; read it first
-(where the skill came without it: `npx buildfrom format`, or https://buildfrom.dev/format).
+(where the skill came without it: the buildfrom connector's `how_to_write_idea` with `part: format`,
+`npx buildfrom format`, or https://buildfrom.dev/format).
 The tools come with the `buildfrom` package: `npx buildfrom check | prompt | schema | publish`,
 when you can run commands.
 
@@ -53,7 +54,13 @@ a copy of the HTML that loads the sample, in a browser at the size people use it
 render the page, give the author the copy to open and screenshot. The idea credits only the
 author: name the original artifact in `## Decisions` or a sources line only if they say so.
 
-**Without a terminal** (a chat app, or a sandbox without network): you can't run
+**With the buildfrom connector** in a chat app you need no terminal and no folder: keep the files
+in the chat, in the layout described here, and send their contents to `check_idea` wherever this
+skill says `npx buildfrom check`, and to `review_publish` where it says `publish --dry-run`.
+Files you can't send yourself, such as the author's screenshots, they add on
+https://buildfrom.dev/publish#paste next to the text of IDEA.md, and publish there.
+
+**Without a terminal or the connector** (a chat app, or a sandbox without network): you can't run
 `npx buildfrom check`, so check by hand against FORMAT.md before handing anything over:
 `spec: idea/0.6`, every required frontmatter field (`form`, `topics` and `audience` only with
 values from FORMAT.md's lists; `connects-to` and `secrets`, `[]` when none; `hardware` only when the build needs a device), and exactly the
@@ -92,7 +99,9 @@ Decide with the author, before reading deeply:
   `CC-BY-4.0` lets anyone reuse it with credit; `proprietary` keeps reuse to those the author
   allows. An idea on buildfrom.dev is public under either: say so when the author picks
   `proprietary` for it.
-- Where the idea goes (`<ideas>/<author>/<name>/`) and who the author is.
+- Where the idea goes (`<ideas>/<author>/<name>/`) and who the author is: their GitHub name, which
+  is their handle on buildfrom.dev. Ask for it, never guess it; signed in to the connector, `whoami`
+  says it.
 - Never change the original. All experiments happen in scratch copies.
 
 For a `core`, everything below applies to the core only.
