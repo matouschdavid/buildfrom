@@ -121,17 +121,36 @@ export function validate(schema, value, path = "$", errors = []) {
   return errors;
 }
 
-// Files an idea publishes, as sorted paths relative to dir with "/": everything except dotfiles
-// and distill-notes.md (the distiller's private working notes). Rebuild reports are included.
+// Why a path in an idea folder never goes out, or null when it can. A folder's path ends with "/".
 export const PRIVATE_FILES = ["distill-notes.md"];
-export function publishedFiles(dir) {
-  const walk = (rel) => readdirSync(join(dir, rel)).flatMap((n) => {
-    const r = rel ? `${rel}/${n}` : n;
-    if (n.startsWith(".") || PRIVATE_FILES.includes(r)) return [];
-    return statSync(join(dir, r)).isDirectory() ? walk(r) : [r];
-  });
-  return walk("").sort();
+export function neverPublished(path) {
+  const parts = path.split("/");
+  if (PRIVATE_FILES.includes(path)) return "the distiller's private notes";
+  if (parts.some((p) => p.startsWith("."))) return "hidden file";
+  if (parts.slice(0, -1).some((p) => p.endsWith(".work"))) return "work files";
+  return null;
 }
+
+// An idea folder's files as sorted paths relative to dir with "/": files go out (rebuild reports
+// included), left never does, as [{ path, why }]. A folder left out is one entry, "<folder>/".
+export function sortFiles(dir) {
+  const files = [], left = [];
+  const walk = (rel) => {
+    for (const n of readdirSync(join(dir, rel))) {
+      if (n === ".DS_Store") continue;
+      const hidden = n.startsWith(".") && neverPublished(rel + n);
+      const folder = !hidden && statSync(join(dir, rel, n)).isDirectory();
+      const path = rel + n + (folder ? "/" : "");
+      const why = hidden || neverPublished(path);
+      if (why) left.push({ path, why });
+      else if (folder) walk(path);
+      else files.push(path);
+    }
+  };
+  walk("");
+  return { files: files.sort(), left: left.sort((a, b) => (a.path < b.path ? -1 : 1)) };
+}
+export const publishedFiles = (dir) => sortFiles(dir).files;
 
 // Publishing helpers, shared by `buildfrom publish` and the hub's browser upload.
 // Files the idea's own fields point at: they always go out with it.
@@ -158,7 +177,7 @@ export function setChanges(md, note) {
 const fromTheCore = (body) => /^## Contract\n(?:(?!^## )[\s\S])*?^### From the core\s*$/m.test(body);
 
 // Files read as text, which must be UTF-8. Others (images, archives) aren't checked.
-const TEXT = /\.(md|txt|json|jsonl|csv|tsv|ya?ml|toml|xml|html?|css|svg|m?js|cjs|ts|py|sh|sql|log)$/i;
+export const TEXT = /\.(md|txt|json|jsonl|csv|tsv|ya?ml|toml|xml|html?|css|svg|m?js|cjs|ts|py|sh|sql|log)$/i;
 export function notUtf8(dir) {
   const decoder = new TextDecoder("utf-8", { fatal: true });
   return publishedFiles(dir).filter((f) => TEXT.test(f)).filter((f) => { try { decoder.decode(readFileSync(join(dir, f))); return false; } catch { return true; } });

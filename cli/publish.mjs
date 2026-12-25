@@ -2,13 +2,13 @@
 // a choice: the handle in the id, the version, optional files, private-looking strings. Then it
 // checks exactly the files that will go out and publishes them after one last confirmation.
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdtempSync, mkdirSync, copyFileSync, rmSync } from "node:fs";
-import { join, resolve, relative, dirname } from "node:path";
+import { join, resolve, relative, dirname, basename } from "node:path";
 import { tmpdir } from "node:os";
-import { parse, check, warnings, publishedFiles, requiredFiles, isNewer, nextVersion, setField, setChanges } from "../tools/idea.mjs";
+import { parse, check, warnings, sortFiles, requiredFiles, isNewer, nextVersion, setField, setChanges } from "../tools/idea.mjs";
 import { privacyFindings } from "../tools/publish.mjs";
 import { api, HubError } from "./hub.mjs";
 import { signedIn } from "./login.mjs";
-import { confirm, choose, text, c, close } from "./ask.mjs";
+import { confirm, choose, text, c, close, state } from "./ask.mjs";
 
 // Idea folders at or below dir (three levels deep), skipping dependencies and dotfolders.
 function findIdeas(dir, depth = 3) {
@@ -16,18 +16,20 @@ function findIdeas(dir, depth = 3) {
   if (depth === 0) return [];
   let found = [];
   for (const d of readdirSync(dir, { withFileTypes: true }))
-    if (d.isDirectory() && !d.name.startsWith(".") && d.name !== "node_modules") found = found.concat(findIdeas(join(dir, d.name), depth - 1));
+    if (d.isDirectory() && !d.name.startsWith(".") && d.name !== "node_modules" && !d.name.endsWith(".work")) found = found.concat(findIdeas(join(dir, d.name), depth - 1));
   return found;
 }
 
-// flags: { dryRun, version, changes }
+// flags: { dryRun, version, changes }. A dry run asks nothing and leaves IDEA.md as it is.
 export async function publish(hub, dirArg, flags = {}) {
+  if (flags.dryRun) state.yes = true;
   const cwd = process.cwd();
   let dir;
   if (dirArg) dir = resolve(dirArg);
   else {
     const ideas = findIdeas(cwd);
     if (!ideas.length) throw new HubError("No IDEA.md here or in the folders below. Make one with: npx buildfrom distill");
+    if (flags.dryRun && ideas.length > 1) throw new HubError(`Several ideas here, name one:\n${ideas.map((d) => `- ${relative(cwd, d)}`).join("\n")}`);
     dir = ideas.length === 1 ? ideas[0] : await choose("Which idea?", ideas.map((d) => ({ label: relative(cwd, d) || ".", value: d })));
   }
   if (!existsSync(join(dir, "IDEA.md"))) throw new HubError(`${dir} has no IDEA.md`);
@@ -51,22 +53,26 @@ export async function publish(hub, dirArg, flags = {}) {
   const latest = vr.ok ? (await vr.json())[0]?.version : null;
   let version = flags.version ?? meta.version;
   if (latest && !isNewer(version, latest)) {
-    console.log(c.yellow(`! ${id}@${latest} is the latest published version.`));
-    version = await choose("New version", ["patch", "minor", "major"].map((p) => ({ label: `${nextVersion(latest, p)} (${p})`, value: nextVersion(latest, p) })));
+    if (flags.dryRun) console.log(c.yellow(version === latest ? `! ${id}@${version} is already published; publishing would ask for a newer version.` : `! ${id}@${latest} is the latest published version; publishing would ask for a newer one than ${version}.`));
+    else {
+      console.log(c.yellow(`! ${id}@${latest} is the latest published version.`));
+      version = await choose("New version", ["patch", "minor", "major"].map((p) => ({ label: `${nextVersion(latest, p)} (${p})`, value: nextVersion(latest, p) })));
+    }
   }
   if (version !== meta.version) md = setField(md, "version", version);
   // A one-line note for the changelog, when there is an earlier version to compare with.
   if (latest) {
     md = setChanges(md, flags.changes ?? (await text(`What changed in ${version}? ${c.dim("(one line for the changelog; empty to skip)")}`, meta.changes ?? "")));
   }
-  if (md !== readFileSync(join(dir, "IDEA.md"), "utf8")) {
+  if (!flags.dryRun && md !== readFileSync(join(dir, "IDEA.md"), "utf8")) {
     writeFileSync(join(dir, "IDEA.md"), md);
     console.log(c.dim(`  Updated IDEA.md: ${id}@${version}`));
     ({ meta } = parse(md));
   }
 
   // Which files go out.
-  const all = publishedFiles(dir);
+  const { files: all, left } = sortFiles(dir);
+  if (existsSync(`${dir}.work`)) left.push({ path: `../${basename(dir)}.work/`, why: "work files" });
   const required = requiredFiles(meta, all);
   const rebuilds = all.filter((f) => f.startsWith("rebuilds/"));
   const others = all.filter((f) => !required.has(f) && !f.startsWith("rebuilds/"));
@@ -77,20 +83,24 @@ export async function publish(hub, dirArg, flags = {}) {
     if (await confirm(`${f} ${mentioned ? "is mentioned in IDEA.md" : "isn't mentioned in IDEA.md"}. Include it?`, mentioned)) chosen.add(f);
   }
 
+  // The three lists, before any private-looking file can stop the run.
+  const notChosen = all.filter((f) => !chosen.has(f)).map((f) => ({ path: f, why: others.includes(f) && !md.includes(f) ? "not mentioned in IDEA.md" : "you left it out" }));
+  const byFile = Map.groupBy(privacyFindings(dir, [...chosen]), (f) => f.split(":")[0]);
+  const list = (title, lines) => { console.log(`\n  ${c.bold(title)}${lines.length ? "" : " nothing"}`); for (const l of lines) console.log(`    ${l}`); };
+  list("Goes out:", [...chosen].sort());
+  list("Left out:", [...left, ...notChosen].map((l) => `${l.path} ${c.dim(`(${l.why})`)}`));
+  list("Possibly private:", [...byFile].flatMap(([file, hits]) => [...hits.slice(0, 8), ...(hits.length > 8 ? [`${file}: … and ${hits.length - 8} more`] : [])]));
+  console.log("");
+
   // Private-looking strings: per file, publish anyway / leave it out / stop.
-  const findings = privacyFindings(dir, [...chosen]);
-  const byFile = Map.groupBy(findings, (f) => f.split(":")[0]);
-  for (const [file, hits] of byFile) {
-    console.log(c.yellow(`! ${file}: possibly private`));
-    for (const h of hits.slice(0, 8)) console.log(`    ${h.slice(file.length + 1)}`);
-    if (hits.length > 8) console.log(`    … and ${hits.length - 8} more`);
-    const choice = await choose("What should happen?", [
+  for (const file of byFile.keys()) {
+    const choice = await choose(`${file} is possibly private. What should happen?`, [
       { label: "Stop, I'll fix it", value: "stop" },
       ...(required.has(file) ? [] : [{ label: "Leave the file out", value: "out" }]),
       { label: "Publish it anyway", value: "keep" },
     ]);
     if (choice === "stop") { close(); throw new HubError(`Stopped. Fix ${file} and run publish again.`); }
-    if (choice === "out") chosen.delete(file);
+    if (choice === "out") { chosen.delete(file); console.log(`  Left out: ${file} ${c.dim("(possibly private)")}`); }
   }
   const files = [...chosen].sort();
 
@@ -98,6 +108,7 @@ export async function publish(hub, dirArg, flags = {}) {
   const stage = mkdtempSync(join(tmpdir(), "buildfrom-publish-"));
   try {
     for (const f of files) { mkdirSync(dirname(join(stage, f)), { recursive: true }); copyFileSync(join(dir, f), join(stage, f)); }
+    writeFileSync(join(stage, "IDEA.md"), md);
     const errors = await check(stage);
     if ((meta.level === "whole" || meta.level === "core") && !meta.verified)
       errors.push(`a ${meta.level} idea is published after a rebuild from itself (verified:). The distill-idea skill does that: npx buildfrom distill`);
@@ -109,8 +120,7 @@ export async function publish(hub, dirArg, flags = {}) {
   for (const w of warnings(meta, parse(md).body)) console.log(c.dim(`  Warning: ${w}`));
   const bytes = files.reduce((n, f) => n + statSync(join(dir, f)).size, 0);
   console.log(`\n  ${files.length} files · ${(bytes / 1048576).toFixed(1)} MB → ${c.bold(`${id}@${version}`)} on ${hub}`);
-  console.log(c.dim("  Never published: distill-notes.md, dotfiles"));
-  if (flags.dryRun) { for (const f of files) console.log(`    ${f}`); close(); console.log("Dry run: nothing published."); return null; }
+  if (flags.dryRun) { close(); console.log("Dry run: nothing published."); return null; }
   if (!(await confirm("Publish? A published version never changes.", true))) { close(); return null; }
   close();
 
