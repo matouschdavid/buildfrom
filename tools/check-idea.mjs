@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { check, warnings, parse } from "./idea.mjs";
+import { pathWarnings } from "./publish.mjs";
 
 const dir = process.argv[2];
 if (!dir) { console.error("usage: node tools/check-idea.mjs <idea dir>"); process.exit(2); }
@@ -13,5 +14,5 @@ if (errors.length) {
   process.exit(1);
 }
 const { meta, body } = parse(readFileSync(join(resolve(dir), "IDEA.md"), "utf8"));
-for (const w of warnings(meta, body)) console.log(`warning: ${w}`);
+for (const w of [...warnings(meta, body), ...pathWarnings(resolve(dir))]) console.log(`warning: ${w}`);
 console.log("ok");

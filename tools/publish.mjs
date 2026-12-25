@@ -1,27 +1,28 @@
 #!/usr/bin/env node
 // Publishes an idea folder to a buildfrom hub.
 // Usage: BUILDFROM_TOKEN=ih_… node tools/publish.mjs <idea dir> [--hub http://localhost:4280] [--dry-run] [--yes]
-// Runs the format's checks, leaves out distill-notes.md and dotfiles, and stops when text files
+// Runs the format's checks, leaves out what never goes out (neverPublished in idea.mjs), and stops when text files
 // contain paths from this machine or email addresses (--yes publishes anyway).
 import { readFileSync } from "node:fs";
 import { join, resolve, extname } from "node:path";
 import { homedir } from "node:os";
-import { check, parse, publishedFiles, warnings } from "./idea.mjs";
+import { check, parse, publishedFiles, warnings, TEXT } from "./idea.mjs";
 
-const TEXT = new Set([".md", ".txt", ".json", ".mjs", ".js", ".ts", ".csv", ".yaml", ".yml", ".html", ".svg", ".log", ".sh", ".css", ""]);
+// /Users/ana, /home/ana, C:\Users\ana, also as JSON escapes it (C:\\Users\\ana) or with slashes (C:/Users/ana).
+const LOCAL_PATH = /(?:[A-Za-z]:(?:\\{1,2}|\/)[Uu]sers(?:\\{1,2}|\/)|\/(?:Users|home)\/)[A-Za-z0-9._-]+/g;
 
 // Strings that usually mean something private slipped into an idea.
 export function privacyFindings(dir, files) {
   const home = homedir();
   const rules = [
-    [/\/(?:Users|home)\/[A-Za-z0-9._-]+/g, "a path on someone's machine"],
+    [LOCAL_PATH, "a path on someone's machine"],
     [/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "an email address"],
     [/\b(?:sk-ant-|ghp_|gho_|github_pat_|xox[bp]-|AKIA)[A-Za-z0-9_-]{8,}/g, "something that looks like a secret"],
   ];
   const allowed = /(?:@example\.(?:com|org|net)|noreply@|@users\.noreply\.github\.com)/i;
   const out = [];
   for (const f of files) {
-    if (!TEXT.has(extname(f).toLowerCase()) || /licen[cs]e|ofl|copying/i.test(f)) continue; // licences name their authors
+    if ((extname(f) && !TEXT.test(f)) || /licen[cs]e|ofl|copying/i.test(f)) continue; // licences name their authors
     const lines = readFileSync(join(dir, f), "utf8").split("\n");
     lines.forEach((line, i) => {
       if (line.includes(home)) out.push(`${f}:${i + 1}: your home folder`);
@@ -30,6 +31,11 @@ export function privacyFindings(dir, files) {
   }
   return [...new Set(out)];
 }
+
+// What `buildfrom check` warns about while an idea is being written: local paths in the files that go out.
+export const pathWarnings = (dir) => privacyFindings(dir, publishedFiles(dir))
+  .filter((f) => f.includes(": a path on someone's machine ("))
+  .map((f) => `${f}: write it relative to the project`);
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);

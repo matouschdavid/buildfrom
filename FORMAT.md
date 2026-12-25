@@ -427,7 +427,8 @@ node tools/publish.mjs ideas/ana/standup --hub <url>   # publish to a hub (needs
 
 A hub (such as buildfrom.dev) stores published versions: it runs the same check (but never an idea's
 `sample.check.mjs`), requires the id's author to be the publisher's handle, and refuses a
-version that exists or is older than the latest. Ideas never include `distill-notes.md`.
+version that exists or is older than the latest. Ideas never include `distill-notes.md`,
+dotfiles or work folders (`<name>.work/`).
 
 `compose` wraps the idea in a fixed preamble (how to read the sections, precedence, the level,
 params and options, the trust rules, the sample, assets, examples) and refuses an idea that

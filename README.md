@@ -58,7 +58,8 @@ command to start it later.
 
 `publish` signs your terminal in through the browser the first time (`buildfrom login`), checks the
 idea, and asks only where there's a choice: the version, optional files, and anything that looks
-private. `distill-notes.md` and dotfiles never go out.
+private. Before that it lists what goes out, what is left out and why, and what is possibly private;
+`--dry-run` stops there. `distill-notes.md`, dotfiles and `<name>.work/` folders never go out.
 
 All of it needs Node 22 or newer (the LTS version from nodejs.org). On Windows, if PowerShell
 says running scripts is disabled, type `npx.cmd` instead of `npx`.
