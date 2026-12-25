@@ -63,6 +63,10 @@ publishes to a buildfrom hub only on the author's explicit request.
 
 ## 0. Scope, level and origin
 
+First tell the author in one line what they're in for: roughly 45 minutes for a small whole idea,
+with a few helper agents, plus the time questions and approvals wait for them; more for a core plus
+parts, since each part is verified on its own; a sketch is much shorter.
+
 Decide with the author, before reading deeply:
 
 - **Origin**: `product`, `prototype`, `spike` (code is throwaway, decisions are the point) or
@@ -265,6 +269,24 @@ npx buildfrom check <idea>     # must print ok
 ## 7. Verify: rebuild and score
 
 Skip for a sketch.
+
+**Get every approval first** (if you can start fresh agents; otherwise go to "In a chat app
+without subagents" below). This step runs long without the author, and one unanswered prompt
+stops it. Before point 1, send one message that lists what the verification will do, with the real
+paths, ports and commands, and ask for one OK to all of it:
+
+- start fresh agents in the background: the dry run, then a rebuild and a scorer per round, up to
+  three rounds;
+- create an empty trial folder per round, and write, run and test the rebuild in it;
+- start local servers on the ports you name, and stop them afterwards;
+- open the rebuild and take screenshots of it, with the browser or tool you name;
+- anything else this idea needs.
+
+An OK in the chat may not cover your agent's own permission prompts. While the author is still
+there, do each kind of action once in a small way (create the first trial folder, start and stop a
+server, take a screenshot, start a helper agent that writes a file there), so those prompts come
+now. Ask only for what's on the list, never to switch approvals off. If something later needs a new
+approval, say what and why before you start it, and carry on with whatever doesn't depend on it.
 
 1. **Dry run (cheap).** A fresh agent reads the composed prompt (`npx buildfrom prompt <idea>`),
    builds nothing, and lists its questions, plan, guesses and the conflicts it sees. Fix them.
