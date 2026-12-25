@@ -81,14 +81,14 @@ test("the publish scan reads every text file, whatever its name", () => {
   const found = (path, data) => privacyFindings(scan, [put(path, data)]).map((f) => f.slice(path.length + 1));
   const leak = "first\nin /Users/ana/lamp\n";
   const hit = ["2: a path on someone's machine (/Users/ana)"];
-  for (const path of ["examples/license-page.html", "licenses/notes.md", "examples/profile.md", "examples/lamp.conf", "examples/list.txt:2", "LICENSE", "files/OFL.txt"])
+  for (const path of ["examples/license-page.html", "licenses/notes.md", "examples/profile.md", "examples/lamp.conf", "examples/list.txt:2", "LICENSE", "files/OFL.txt", "files/assets/VT323-OFL.txt"])
     assert.deepEqual(found(path, leak), hit, path);
   assert.deepEqual(found("examples/lamp", `\0\0${leak}`), hit, "a compiled program");
   assert.deepEqual(found("examples/lamp.reg", Buffer.from(`\ufeff${leak}`, "utf16le")), hit, "UTF-16, little-endian");
   assert.deepEqual(found("examples/lamp.ps1", Buffer.from(`\ufeff${leak}`, "utf16le").swap16()), hit, "UTF-16, big-endian");
-  for (const path of ["LICENSE", "COPYING.md", "files/assets/OFL.txt"])
+  for (const path of ["LICENSE", "COPYING.md", "files/assets/OFL.txt", "files/assets/VT323-OFL.txt", "files/assets/Lamp_OFL.txt", "files/assets/Inter-LICENSE.txt"])
     assert.deepEqual(found(path, "Copyright 2026 Ana Lopez <ana@company.com>\n"), [], path);
-  for (const path of ["examples/license-page.html", "examples/license.json"])
+  for (const path of ["examples/license-page.html", "examples/license.json", "examples/lamp-license.html", "examples/license/notes.txt"])
     assert.equal(found(path, "ana@company.com\n").length, 1, path);
   assert.deepEqual(found("examples/lamp.png", `\x89PNG\0\0${leak}`), [], "binary");
   rmSync(scan, { recursive: true, force: true });
