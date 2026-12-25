@@ -81,8 +81,12 @@ Decide with the author, before reading deeply:
   is already an idea, this idea is a part. Read the core idea first, at the version the part
   builds on, and follow "A core plus parts" from "What a part's idea holds".
 - **Options** (features a builder may leave out) and **Alternatives** (parked features).
-- **Where it's shared**: public (`CC-BY-4.0`, everything private removed) or a team registry
-  (`proprietary`; internal names may stay if the author says so).
+- **Where it's shared**: buildfrom.dev, where anyone can read it (everything private removed), or
+  a team registry (internal names may stay if the author says so).
+- **Licence**, asked separately: what others may do with the text, not who can read it.
+  `CC-BY-4.0` lets anyone reuse it with credit; `proprietary` keeps reuse to those the author
+  allows. An idea on buildfrom.dev is public under either: say so when the author picks
+  `proprietary` for it.
 - Where the idea goes (`<ideas>/<author>/<name>/`) and who the author is.
 - Never change the original. All experiments happen in scratch copies.
 
