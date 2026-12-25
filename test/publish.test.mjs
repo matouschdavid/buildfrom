@@ -75,6 +75,30 @@ test("the publish scan finds private strings", () => {
   rmSync(scan, { recursive: true, force: true });
 });
 
+test("the publish scan reads every text file, whatever its name", () => {
+  const scan = mkdtempSync(join(tmpdir(), "scan-"));
+  const put = (path, data) => { mkdirSync(dirname(join(scan, path)), { recursive: true }); writeFileSync(join(scan, path), data); return path; };
+  const found = (path, data) => privacyFindings(scan, [put(path, data)]).map((f) => f.slice(path.length + 1));
+  const leak = "first\nin /Users/ana/lamp\n";
+  const hit = ["2: a path on someone's machine (/Users/ana)"];
+  for (const path of ["examples/license-page.html", "licenses/notes.md", "examples/profile.md", "examples/lamp.conf", "examples/list.txt:2", "LICENSE", "files/OFL.txt"])
+    assert.deepEqual(found(path, leak), hit, path);
+  for (const path of ["LICENSE", "COPYING.md", "files/assets/OFL.txt"])
+    assert.deepEqual(found(path, "Copyright 2026 Ana Lopez <ana@company.com>\n"), [], path);
+  assert.equal(found("examples/license-page.html", "ana@company.com\n").length, 1);
+  assert.deepEqual(found("examples/lamp.png", `\x89PNG\0\0${leak}`), [], "binary");
+  rmSync(scan, { recursive: true, force: true });
+});
+
+test("the publish scan stays fast on a long line of data", () => {
+  const scan = mkdtempSync(join(tmpdir(), "scan-"));
+  writeFileSync(join(scan, "data.bin64"), `${"a1".repeat(1_000_000)} ana@company.com`);
+  const start = performance.now();
+  assert.equal(privacyFindings(scan, ["data.bin64"]).length, 1);
+  assert.ok(performance.now() - start < 5000);
+  rmSync(scan, { recursive: true, force: true });
+});
+
 test("a dry run lists what goes out and what is left out, with why", async () => {
   const { code, out, err } = await run("publish", "--dry-run"); // finds lamp/, not the copy in lamp.work/
   assert.equal(code, 0, err + out);
