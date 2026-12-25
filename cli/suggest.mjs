@@ -29,7 +29,8 @@ export function closest(word, refs) {
 const ideas = async (hub) => {
   try {
     const r = await api(hub, "/api/ideas");
-    return r.ok ? await r.json() : [];
+    const list = r.ok ? await r.json() : [];
+    return Array.isArray(list) ? list : [];
   } catch { return []; }
 };
 const browse = (hub, word) => `${hub}/browse${word ? `?q=${encodeURIComponent(word)}` : ""}`;

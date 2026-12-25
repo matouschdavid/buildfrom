@@ -86,7 +86,7 @@ test("a core version that's gone is replaced by its newest later patch, and the 
   try {
     await quiet(() => get(hub, "ana/addon", { dir, start: false }));
     assert.match(readFileSync(join(dir, "buildfrom", "base", "IDEA.md"), "utf8"), /^version: 0\.1\.10$/m);
-    assert.match(prompt(dir), /It is `ana\/base@0\.1\.10`, a later patch: `ana\/base@0\.1\.0`/);
+    assert.match(prompt(dir), /`ana\/base@0\.1\.10` came with this idea: .* later patch of `ana\/base@0\.1\.0`/);
     // Asked for by name, a version is exact.
     await assert.rejects(get(hub, "ana/base@0.1.0", { dir: join(work, "exact"), start: false }), /has no version 0\.1\.0/);
   } finally { IDEAS.base["0.1.0"] = exact; }

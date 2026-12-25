@@ -51,7 +51,7 @@ test("get says why an idea is gone, and puts any other unexpected answer in one 
     other: [200, '{"hello":"not a list"}'],
   };
   const server = createServer((req, res) => {
-    const [status, body] = answers[req.url.split("/").pop()] ?? [200, "[]"];
+    const [status, body] = answers[req.url.split("/").pop()] ?? [200, '{"not":"a list"}']; // /api/ideas, for the suggestions
     res.statusCode = status; res.end(body);
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));

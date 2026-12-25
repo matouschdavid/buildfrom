@@ -40,7 +40,7 @@ when an example shows them; build what a real implementation needs instead.`,
 function coreNote(list, cores) {
   if (!cores?.length) return "Either the user's project has a build of it, or that idea is built first. Ask the user which.";
   return cores.map((x) => x.state === "fetched"
-    ? `- \`${x.ref}\` came with this idea: \`${x.prompt}\`. Build it first by following that prompt, checkpoints included, then build this idea on top of it. \`idea.lock\` then lists both, one per line.${x.found ? ` It is \`${x.found}\`, a later patch: \`${x.ref}\`, which this idea was made for, isn't published any more. Compare it with what this idea takes from the core and tell the user what differs before building.` : ""}`
+    ? `- \`${x.found ?? x.ref}\` came with this idea: \`${x.prompt}\`. Build it first by following that prompt, checkpoints included, then build this idea on top of it. \`idea.lock\` then lists both, one per line.${x.found ? ` It is a later patch of \`${x.ref}\`, which this idea was made for and which isn't published any more. Compare it with what this idea takes from the core and tell the user what differs before building.` : ""}`
     : x.state === "existing"
       ? `- The user's project already has a build of \`${x.ref}\`${x.where ? ` (recorded in \`${x.where}\`)` : ""}. Read it first and build on it.${x.found && x.found !== x.ref ? ` It is \`${x.found}\`, another version than this idea extends: tell the user what differs before building.` : ""}`
       : `- The user didn't get \`${x.ref}\` with this idea. Ask them where its build is before building; if there is none, it is built first.`).join("\n");

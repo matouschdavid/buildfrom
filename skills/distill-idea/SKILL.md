@@ -56,9 +56,12 @@ author: name the original artifact in `## Decisions` or a sources line only if t
 
 **With the buildfrom connector** in a chat app you need no terminal and no folder: keep the files
 in the chat, in the layout described here, and send their contents to `check_idea` wherever this
-skill says `npx buildfrom check`, and to `review_publish` where it says `publish --dry-run`.
-Files you can't send yourself, such as the author's screenshots, they add on
-https://buildfrom.dev/publish#paste next to the text of IDEA.md, and publish there.
+skill says `npx buildfrom check`, and to `review_publish` (it asks the author to sign in, and
+publishes nothing) where it says `publish --dry-run`. You can't send pictures only the author has,
+such as their screenshots: `check_idea` then reports just those as missing, and the author publishes
+on the site instead. IDEA.md and pictures only: they paste the text and add the pictures on
+https://buildfrom.dev/publish#paste. With other files too: they save everything in one folder and
+drop it on https://buildfrom.dev/publish#upload.
 
 **Without a terminal or the connector** (a chat app, or a sandbox without network): you can't run
 `npx buildfrom check`, so check by hand against FORMAT.md before handing anything over:
@@ -335,8 +338,8 @@ approval, say what and why before you start it, and carry on with whatever doesn
    Build in <empty trial folder>; write nothing outside it. New project, not an existing codebase.
    The user's answers (you can't ask, also where the prompt says to: decide yourself and log it in
    GUESSES.md): <one line per param, using the sample's values>;
-   options: <the author's choice>; hosting local only; the plan-before-acting step approves
-   nothing outside the folder: no installs, no network, no accounts.
+   options: <the author's choice>; hosting local only; your plan for work inside the folder is
+   approved, and nothing outside it: no installs, no network, no accounts.
    Scope: <the whole idea | the core only | the part, added to the core build in <its folder>>,
    up to the first step that needs real credentials;
    prove the parts that talk to outside services with invented responses and tests, and the

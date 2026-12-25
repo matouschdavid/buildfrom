@@ -44,8 +44,8 @@ start your coding agent on it.
 
 A part idea adds to a core idea (`extends: author/core@version`). For one, it first asks whether
 the project already has a build of that core (it finds one that `buildfrom` fetched) and if not,
-gets the exact core version too, so your agent builds the core first and the part on top. For a
-core, it lists the parts that add to it.
+gets the exact core version too (or its newest later patch, when that version is gone), so your
+agent builds the core first and the part on top. For a core, it lists the parts that add to it.
 
 `distill` puts the skill where coding agents look for skills: `~/.agents/skills`, which most of
 them read, and `~/.claude/skills` when Claude Code is installed. Then it offers to start your

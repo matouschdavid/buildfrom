@@ -189,7 +189,7 @@ export async function get(hub, ref, flags = {}) {
 
   const where = relative(cwd, project) || ".";
   const prompt = `Build this from ${done.rel}/PROMPT.md`;
-  if (cores.some((x) => x.state === "fetched")) console.log(c.dim(`  The prompt has your agent build ${cores.filter((x) => x.state === "fetched").map((x) => x.ref).join(", ")} first, then this part.`));
+  if (cores.some((x) => x.state === "fetched")) console.log(c.dim(`  The prompt has your agent build ${cores.filter((x) => x.state === "fetched").map((x) => x.found ?? x.ref).join(", ")} first, then this part.`));
   const parts = cores.length ? [] : row.parts ?? [];
   if (parts.length) {
     console.log(`\nParts that add to this core. To build one on top of it later, run in the project:`);
