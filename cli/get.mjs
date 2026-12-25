@@ -54,18 +54,26 @@ const laterPatch = (versions, version) => {
   return versions.filter((v) => v.version.startsWith(line) && patch(v.version) > patch(version)).sort((a, b) => patch(b.version) - patch(a.version))[0];
 };
 
-// One published version, downloaded and checked: { author, name, row, entries, md, meta }.
-// orPatch: when the wanted version is gone, its newest later patch will do.
-async function fetchIdea(hub, author, name, wanted, { orPatch = false } = {}) {
+// An idea's published versions, newest first; none: why, when the hub knows ("… was taken down by its author on …").
+async function versionsOf(hub, author, name) {
   const vr = await api(hub, `/api/ideas/${author}/${name}`);
   const versions = await vr.json().catch(() => null);
-  // Why it's gone, when the hub knows more than that ("… was taken down by its author on …").
   const reason = typeof versions?.error === "string" && versions.error !== "no such idea" ? versions.error : null;
-  if ([404, 410].includes(vr.status)) throw new HubError(reason ? `${reason}.` : `There's no idea ${author}/${name} on ${hub}.\n${await didYouMean(hub, `${author}/${name}`)}`);
+  if ([404, 410].includes(vr.status)) return { versions: [], reason };
   if (!vr.ok || !Array.isArray(versions)) throw new HubError(`Couldn't get ${author}/${name} from ${hub} (${vr.status}${reason ? `: ${reason}` : ""}). Try again in a few minutes.`);
-  const row = wanted ? versions.find((v) => v.version === wanted) ?? (orPatch ? laterPatch(versions, wanted) : undefined) : versions[0];
-  if (!row) throw new HubError(`${author}/${name} has no version ${wanted}. Published: ${versions.map((v) => v.version).join(", ")}`);
+  return { versions };
+}
 
+// One published version, downloaded and checked: { author, name, row, entries, md, meta }.
+async function fetchIdea(hub, author, name, wanted) {
+  const { versions, reason } = await versionsOf(hub, author, name);
+  if (!versions.length) throw new HubError(reason ? `${reason}.` : `There's no idea ${author}/${name} on ${hub}.\n${await didYouMean(hub, `${author}/${name}`)}`);
+  const row = wanted ? versions.find((v) => v.version === wanted) : versions[0];
+  if (!row) throw new HubError(`${author}/${name} has no version ${wanted}. Published: ${versions.map((v) => v.version).join(", ")}`);
+  return download(hub, author, name, row);
+}
+
+async function download(hub, author, name, row) {
   const zr = await api(hub, `/${author}/${name}/v/${row.version}/bundle.zip`);
   if (!zr.ok) throw new HubError(`Couldn't download ${author}/${name}@${row.version} (${zr.status})`);
   const root = `${name}-${row.version}/`;
@@ -131,24 +139,30 @@ async function coresFor(hub, meta, project, kind, flags) {
     if (!m) continue;
     const [ref, author, name, version] = m, id = `${author}/${name}`;
     const have = buildsIn(project).get(id);
+    const existing = have && { ref, state: "existing", found: `${id}@${have.version}`, where: have.where };
     if (have && flags.core !== "get") {
       console.log(`This part adds to ${c.bold(ref)}: this project has ${id}@${have.version} (${have.where}).`);
       if (have.version !== version) console.log(c.yellow(`  The part was written for ${version}; your agent checks what differs.`));
-      cores.push({ ref, state: "existing", found: `${id}@${have.version}`, where: have.where });
+      cores.push(existing);
       continue;
     }
-    const get = { label: `Get ${ref} too; your agent builds it first`, value: "get" };
-    const none = { label: "Neither: I'll tell my agent where the core is", value: "skip" };
-    const pick = flags.core ?? (kind === "new"
+    const { versions, reason } = flags.core === "have" ? { versions: [{ version }] } : await versionsOf(hub, author, name);
+    const row = versions.find((v) => v.version === version) ?? laterPatch(versions, version);
+    const later = row && row.version !== version ? `${id}@${row.version}` : null;
+    if (later) console.log(c.yellow(`${ref} isn't on ${hub} any more. Its later patch ${row.version} takes its place; your agent checks what differs.`));
+    if (!row) console.log(c.yellow(`This part adds to the core idea ${ref}. ${reason ?? `${ref} isn't on ${hub} any more`}, so this part needs a build of the core that you already have.`));
+    if (!row && existing) { cores.push(existing); continue; } // --core get, but there's nothing to get
+    const get = { label: `Get ${later ?? ref} too; your agent builds it first`, value: "get" };
+    const none = { label: row ? "Neither: I'll tell my agent where the core is" : "I'll tell my agent where the core is", value: "skip" };
+    const pick = !row ? (kind === "new" || flags.core ? "skip" : await choose("Does this project already have a build of it?", [none, { label: "Yes, it's in this project", value: "have" }]))
+      : flags.core ?? (kind === "new"
       ? await choose(`This part adds to the core idea ${ref}. It needs a build of that core.`, [get, none])
       : await choose(`This part adds to the core idea ${ref}. Does this project already have a build of it?`,
-          [{ ...get, label: `No: get ${ref} too; your agent builds it first` }, { label: "Yes, it's in this project", value: "have" }, none]));
+          [{ ...get, label: `No: get ${later ?? ref} too; your agent builds it first` }, { label: "Yes, it's in this project", value: "have" }, none]));
     if (pick === "have") cores.push({ ref, state: "existing" });
-    else if (pick === "skip") cores.push({ ref, state: "none" });
+    else if (pick === "skip") cores.push({ ref, state: "none", ...(!row ? { gone: true } : later ? { found: later } : {}) });
     else {
-      const core = await fetchIdea(hub, author, name, version, { orPatch: true });
-      const later = core.row.version === version ? null : `${id}@${core.row.version}`;
-      if (later) console.log(c.yellow(`\n${ref} isn't on ${hub} any more, so you get its later patch ${core.row.version}; your agent checks what differs.`));
+      const core = await download(hub, author, name, row);
       console.log(c.dim("\nFirst the core it adds to:"));
       header(hub, core);
       const done = await install(hub, project, core, await ask(core.meta, flags, kind));

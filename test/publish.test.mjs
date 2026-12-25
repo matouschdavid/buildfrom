@@ -40,7 +40,7 @@ Turns it on.
 
 - None.
 `;
-let top, dir, server, hub, published = null;
+let top, dir, server, hub, published = null, used;
 const write = (path, text) => { mkdirSync(dirname(join(dir, path)), { recursive: true }); writeFileSync(join(dir, path), text); };
 const run = (...args) => new Promise((done) => {
   const p = spawn(process.execPath, [BIN, ...args, "--hub", hub], { cwd: top, stdio: ["ignore", "pipe", "pipe"] });
@@ -51,7 +51,7 @@ const run = (...args) => new Promise((done) => {
 });
 
 before(async () => {
-  server = createServer((_, res) => { res.statusCode = published ? 200 : 404; res.end(JSON.stringify(published ? [{ version: published }] : {})); });
+  server = createServer((_, res) => { res.statusCode = published ? 200 : 404; res.end(JSON.stringify(published ? [{ version: published, highest_used: used }] : { highest_used: used })); });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   hub = `http://127.0.0.1:${server.address().port}`;
   top = mkdtempSync(join(tmpdir(), "ideas-"));
@@ -148,4 +148,15 @@ test("a dry run of a version that is already published says so and leaves IDEA.m
   assert.equal(code, 0, err + out);
   assert.match(out, /ana\/lamp@0\.1\.0 is already published; publishing would ask for a newer version/);
   assert.equal(readFileSync(join(dir, "IDEA.md"), "utf8"), before);
+});
+
+test("publish asks for a number above one that was taken down, with or without a version left", async () => {
+  const was = readFileSync(join(dir, "IDEA.md"), "utf8");
+  try {
+    write("IDEA.md", was.replace(/^version: .*$/m, "version: 1.0.1"));
+    used = "1.0.1";
+    for (published of ["1.0.0", null]) assert.match((await run("publish", dir, "--dry-run")).out, /@1\.0\.1 was taken down.* newer one than 1\.0\.1/, `published: ${published}`);
+    write("IDEA.md", was.replace(/^version: .*$/m, "version: 1.0.2"));
+    assert.doesNotMatch((await run("publish", dir, "--dry-run")).out, /taken down/);
+  } finally { published = null; used = undefined; write("IDEA.md", was); }
 });

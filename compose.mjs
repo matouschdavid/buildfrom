@@ -43,7 +43,8 @@ function coreNote(list, cores) {
     ? `- \`${x.found ?? x.ref}\` came with this idea: \`${x.prompt}\`. Build it first by following that prompt, checkpoints included, then build this idea on top of it. \`idea.lock\` then lists both, one per line.${x.found ? ` It is a later patch of \`${x.ref}\`, which this idea was made for and which isn't published any more. Compare it with what this idea takes from the core and tell the user what differs before building.` : ""}`
     : x.state === "existing"
       ? `- The user's project already has a build of \`${x.ref}\`${x.where ? ` (recorded in \`${x.where}\`)` : ""}. Read it first and build on it.${x.found && x.found !== x.ref ? ` It is \`${x.found}\`, another version than this idea extends: tell the user what differs before building.` : ""}`
-      : `- The user didn't get \`${x.ref}\` with this idea. Ask them where its build is before building; if there is none, it is built first.`).join("\n");
+      : x.gone ? `- \`${x.ref}\` isn't published any more, so the user needs an existing build of it. Ask them where it is. If there is none, stop and tell them.`
+      : `- The user didn't get \`${x.ref}\` with this idea. Ask them where its build is before building; if there is none, ${x.found ? `its later patch \`${x.found}\` is built first, since \`${x.ref}\` isn't published any more: tell them what differs` : "it is built first"}.`).join("\n");
 }
 
 // The hub says it in the same words on an idea's page and in /llms.txt.

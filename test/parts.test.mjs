@@ -91,3 +91,19 @@ test("a core version that's gone is replaced by its newest later patch, and the 
     await assert.rejects(get(hub, "ana/base@0.1.0", { dir: join(work, "exact"), start: false }), /has no version 0\.1\.0/);
   } finally { IDEAS.base["0.1.0"] = exact; }
 });
+
+test("a part installs without its core when that was taken down, and the agent asks for a build of it", async () => {
+  const base = IDEAS.base, dir = join(work, "no-core");
+  delete IDEAS.base;
+  try {
+    await quiet(() => get(hub, "ana/addon", { dir, start: false }));
+    assert.ok(!existsSync(join(dir, "buildfrom", "base")));
+    assert.match(prompt(dir), /`ana\/base@0\.1\.0` isn't published any more.*existing build.*If there is none, stop/);
+    // Asked to get it anyway, a project that has a build of it uses that one.
+    const has = join(work, "has-core");
+    mkdirSync(has);
+    writeFileSync(join(has, "idea.lock"), "ana/base@0.1.0#abc\n");
+    await quiet(() => get(hub, "ana/addon", { dir: has, start: false, core: "get" }));
+    assert.match(prompt(has), /already has a build of `ana\/base@0\.1\.0`/);
+  } finally { IDEAS.base = base; }
+});

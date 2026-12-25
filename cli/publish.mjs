@@ -51,13 +51,17 @@ export async function publish(hub, dirArg, flags = {}) {
 
   // The version must be new and newer than the latest.
   const vr = await api(hub, `/api/ideas/${id}`);
-  const latest = vr.ok ? (await vr.json())[0]?.version : null;
+  const known = await vr.json().catch(() => null);
+  const latest = vr.ok ? known?.[0]?.version : null;
+  // The highest number ever published: higher than latest when the author took that version down.
+  const used = (vr.ok ? known?.[0] : known)?.highest_used ?? latest;
+  const taken = used !== latest ? `! ${id}@${used} was taken down, and a version number is never used again` : null;
   let version = flags.version ?? meta.version;
-  if (latest && !isNewer(version, latest)) {
-    if (flags.dryRun) console.log(c.yellow(version === latest ? `! ${id}@${version} is already published; publishing would ask for a newer version.` : `! ${id}@${latest} is the latest published version; publishing would ask for a newer one than ${version}.`));
+  if (used && !isNewer(version, used)) {
+    if (flags.dryRun) console.log(c.yellow(taken ? `${taken}; publishing would ask for a newer one than ${used}.` : version === latest ? `! ${id}@${version} is already published; publishing would ask for a newer version.` : `! ${id}@${latest} is the latest published version; publishing would ask for a newer one than ${version}.`));
     else {
-      console.log(c.yellow(`! ${id}@${latest} is the latest published version.`));
-      version = await choose("New version", ["patch", "minor", "major"].map((p) => ({ label: `${nextVersion(latest, p)} (${p})`, value: nextVersion(latest, p) })));
+      console.log(c.yellow(taken ? `${taken}.` : `! ${id}@${latest} is the latest published version.`));
+      version = await choose("New version", ["patch", "minor", "major"].map((p) => ({ label: `${nextVersion(used, p)} (${p})`, value: nextVersion(used, p) })));
     }
   }
   if (version !== meta.version) md = setField(md, "version", version);
