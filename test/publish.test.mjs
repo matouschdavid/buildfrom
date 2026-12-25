@@ -86,14 +86,15 @@ test("a dry run lists what goes out and what is left out, with why", async () =>
 
 test("check and publish name every local path in the files that go out", async () => {
   write("rebuilds/1/report.md", "Rebuilt.\nin /Users/ana/lamp\nin /home/ana/lamp\n");
-  write("rebuilds/1/score.jsonl", `${JSON.stringify({ at: "C:\\Users\\ana\\lamp" })}\n`);
+  write("rebuilds/1/score.jsonl", `${JSON.stringify({ log: "built in\nC:\\Users\\ana\\lamp" })}\n`);
   const where = ["rebuilds/1/report.md:2", "rebuilds/1/report.md:3", "rebuilds/1/score.jsonl:1"];
   const checked = await run("check", dir);
   assert.equal(checked.code, 0, "a warning, not an error");
   assert.deepEqual([...checked.out.matchAll(/^warning: (\S+:\d+): a path/gm)].map((m) => m[1]), where, checked.out);
 
   const dry = await run("publish", dir, "--dry-run");
-  assert.equal(dry.code, 1, "without an answer, a possibly private file stops the publish");
+  assert.equal(dry.code, 1, "a possibly private file fails the dry run");
+  assert.match(dry.out, /Dry run: nothing published/, "after everything else was checked");
   assert.match(dry.out, /Goes out:\n[\s\S]*Left out:\n/, "the lists come before the stop");
   for (const w of where) assert.ok(dry.out.split("Possibly private:")[1]?.includes(w), `${w}:\n${dry.out}`);
 });

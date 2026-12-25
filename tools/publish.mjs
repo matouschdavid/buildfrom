@@ -9,7 +9,7 @@ import { homedir } from "node:os";
 import { check, parse, publishedFiles, warnings, TEXT } from "./idea.mjs";
 
 // /Users/ana, /home/ana, C:\Users\ana, also as JSON escapes it (C:\\Users\\ana) or with slashes (C:/Users/ana).
-const LOCAL_PATH = /(?:\b[A-Za-z]:(?:\\{1,2}|\/)[Uu]sers(?:\\{1,2}|\/)|\/(?:Users|home)\/)[A-Za-z0-9._-]+/g;
+const LOCAL_PATH = /(?:[A-Za-z]:(?:\\{1,2}|\/)[Uu]sers(?:\\{1,2}|\/)|\/(?:Users|home)\/)[A-Za-z0-9._-]+/g;
 
 // Strings that usually mean something private slipped into an idea.
 export function privacyFindings(dir, files) {

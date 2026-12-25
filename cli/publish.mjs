@@ -93,7 +93,8 @@ export async function publish(hub, dirArg, flags = {}) {
   console.log("");
 
   // Private-looking strings: per file, publish anyway / leave it out / stop.
-  for (const file of byFile.keys()) {
+  // A dry run goes on, to show everything there is to fix, and fails at the end.
+  for (const file of flags.dryRun ? [] : byFile.keys()) {
     const choice = await choose(`${file} is possibly private. What should happen?`, [
       { label: "Stop, I'll fix it", value: "stop" },
       ...(required.has(file) ? [] : [{ label: "Leave the file out", value: "out" }]),
@@ -108,7 +109,6 @@ export async function publish(hub, dirArg, flags = {}) {
   const stage = mkdtempSync(join(tmpdir(), "buildfrom-publish-"));
   try {
     for (const f of files) { mkdirSync(dirname(join(stage, f)), { recursive: true }); copyFileSync(join(dir, f), join(stage, f)); }
-    writeFileSync(join(stage, "IDEA.md"), md);
     const errors = await check(stage);
     if ((meta.level === "whole" || meta.level === "core") && !meta.verified)
       errors.push(`a ${meta.level} idea is published after a rebuild from itself (verified:). The distill-idea skill does that: npx buildfrom distill`);
@@ -120,7 +120,12 @@ export async function publish(hub, dirArg, flags = {}) {
   for (const w of warnings(meta, parse(md).body)) console.log(c.dim(`  Warning: ${w}`));
   const bytes = files.reduce((n, f) => n + statSync(join(dir, f)).size, 0);
   console.log(`\n  ${files.length} files · ${(bytes / 1048576).toFixed(1)} MB → ${c.bold(`${id}@${version}`)} on ${hub}`);
-  if (flags.dryRun) { close(); console.log("Dry run: nothing published."); return null; }
+  if (flags.dryRun) {
+    close();
+    console.log("Dry run: nothing published.");
+    if (byFile.size) throw new HubError(`Possibly private, fix before publishing: ${[...byFile.keys()].join(", ")}`);
+    return null;
+  }
   if (!(await confirm("Publish? A published version never changes.", true))) { close(); return null; }
   close();
 
