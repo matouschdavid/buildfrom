@@ -85,7 +85,7 @@ export async function publish(hub, dirArg, flags = {}) {
 
   // The three lists, before any private-looking file can stop the run.
   const notChosen = all.filter((f) => !chosen.has(f)).map((f) => ({ path: f, why: others.includes(f) && !md.includes(f) ? "not mentioned in IDEA.md" : "you left it out" }));
-  const byFile = Map.groupBy(privacyFindings(dir, [...chosen]), (f) => f.split(":")[0]);
+  const byFile = new Map([...chosen].map((f) => [f, privacyFindings(dir, [f])]).filter(([, hits]) => hits.length));
   const list = (title, lines) => { console.log(`\n  ${c.bold(title)}${lines.length ? "" : " nothing"}`); for (const l of lines) console.log(`    ${l}`); };
   list("Goes out:", [...chosen].sort());
   list("Left out:", [...left, ...notChosen].map((l) => `${l.path} ${c.dim(`(${l.why})`)}`));

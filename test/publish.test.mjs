@@ -99,6 +99,17 @@ test("check and publish name every local path in the files that go out", async (
   for (const w of where) assert.ok(dry.out.split("Possibly private:")[1]?.includes(w), `${w}:\n${dry.out}`);
 });
 
+test("a possibly private file with a colon in its path stops the publish under its real name", async () => {
+  const path = "examples/a:b.txt";
+  write("IDEA.md", IDEA.replace("connects-to: []", `surfaces:\n  - list: command — ${path} — the lamps\nconnects-to: []`));
+  write(path, "from /Users/ana/lamp\n");
+  const { code, out, err } = await run("publish", dir, "--dry-run");
+  write("IDEA.md", IDEA);
+  rmSync(join(dir, "examples"), { recursive: true });
+  assert.equal(code, 1, err + out);
+  assert.match(err, /Possibly private, fix before publishing: .*examples\/a:b\.txt/);
+});
+
 test("a dry run of a version that is already published says so and leaves IDEA.md alone", async () => {
   published = "0.1.0";
   write("rebuilds/1/report.md", "Rebuilt.\n");
