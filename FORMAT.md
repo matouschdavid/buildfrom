@@ -81,7 +81,7 @@ version: 1.0.0                    # semver; a published version never changes
 title: Standup
 summary: Turns yesterday's commits and closed tickets into a three-line standup note.
 author: Ana
-license: CC-BY-4.0                # or MIT, proprietary, ...; code generated from an idea belongs to whoever builds it
+license: CC-BY-4.0                # or MIT, proprietary, ...: what others may do with the text, not who can read it; code generated from an idea belongs to whoever builds it
 level: whole                      # sketch | whole | core
 origin: prototype                 # none | spike | prototype | product
 kind: cli                         # free text, the label people read: cli, web app (a wall display), ...
