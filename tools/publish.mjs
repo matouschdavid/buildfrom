@@ -13,7 +13,8 @@ const LOCAL_PATH = /(?:[A-Za-z]:(?:\\{1,2}|\/)[Uu]sers(?:\\{1,2}|\/)|\/(?:Users|
 
 // Bounded, so a long run without an "@" (hex, base64url) doesn't take quadratic time.
 const EMAIL = /[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
-const LICENCE = /^(?:licen[cs]e|copying|ofl)(?:\.(?:md|txt|rst))?$/i;
+// LICENSE, OFL.txt, and one named after what it covers: VT323-OFL.txt, Inter-LICENSE.txt.
+const LICENCE = /^(?:(?:.+-)?(?:licen[cs]e|copying|ofl)|.+_ofl)(?:\.(?:md|txt|rst))?$/i;
 
 // Strings that usually mean something private slipped into an idea.
 export function privacyFindings(dir, files) {
