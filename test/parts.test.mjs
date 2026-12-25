@@ -1,5 +1,5 @@
 // buildfrom get on a part idea (extends: author/core@version): it brings the core version the part
-// names, unless the project already has a build of it. Against a fake hub serving ana/base in two
+// names (or its later patch, once that version is gone), unless the project already has a build of it. Against a fake hub serving ana/base in two
 // versions and ana/addon, a part of base 0.1.0.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -26,7 +26,7 @@ ${extra}---
 
 A note.
 `;
-const IDEAS = { base: { "0.2.0": idea("base", "0.2.0"), "0.1.0": idea("base", "0.1.0") }, addon: { "0.1.0": idea("addon", "0.1.0", "extends: [ana/base@0.1.0]\n") } };
+const IDEAS = { base: { "0.2.0": idea("base", "0.2.0"), "0.1.10": idea("base", "0.1.10"), "0.1.9": idea("base", "0.1.9"), "0.1.0": idea("base", "0.1.0") }, addon: { "0.1.0": idea("addon", "0.1.0", "extends: [ana/base@0.1.0]\n") } };
 
 // The hub's bundles are stored zips of <name>-<version>/...
 function zip(files) {
@@ -78,4 +78,32 @@ test("a project that already has a build of the core doesn't get it again", asyn
   assert.match(prompt(withLock), /already has a build of `ana\/base@0\.1\.0`/);
   assert.ok(!existsSync(join(withIdeaLock, "buildfrom", "base")));
   assert.match(prompt(withIdeaLock), /`ana\/base@0\.2\.0`, another version than this idea extends/);
+});
+
+test("a core version that's gone is replaced by its newest later patch, and the agent is told", async () => {
+  const exact = IDEAS.base["0.1.0"], dir = join(work, "gone");
+  delete IDEAS.base["0.1.0"];
+  try {
+    await quiet(() => get(hub, "ana/addon", { dir, start: false }));
+    assert.match(readFileSync(join(dir, "buildfrom", "base", "IDEA.md"), "utf8"), /^version: 0\.1\.10$/m);
+    assert.match(prompt(dir), /`ana\/base@0\.1\.10` came with this idea: .* later patch of `ana\/base@0\.1\.0`/);
+    // Asked for by name, a version is exact.
+    await assert.rejects(get(hub, "ana/base@0.1.0", { dir: join(work, "exact"), start: false }), /has no version 0\.1\.0/);
+  } finally { IDEAS.base["0.1.0"] = exact; }
+});
+
+test("a part installs without its core when that was taken down, and the agent asks for a build of it", async () => {
+  const base = IDEAS.base, dir = join(work, "no-core");
+  delete IDEAS.base;
+  try {
+    await quiet(() => get(hub, "ana/addon", { dir, start: false }));
+    assert.ok(!existsSync(join(dir, "buildfrom", "base")));
+    assert.match(prompt(dir), /`ana\/base@0\.1\.0` isn't published any more.*existing build.*If there is none, stop/);
+    // Asked to get it anyway, a project that has a build of it uses that one.
+    const has = join(work, "has-core");
+    mkdirSync(has);
+    writeFileSync(join(has, "idea.lock"), "ana/base@0.1.0#abc\n");
+    await quiet(() => get(hub, "ana/addon", { dir: has, start: false, core: "get" }));
+    assert.match(prompt(has), /already has a build of `ana\/base@0\.1\.0`/);
+  } finally { IDEAS.base = base; }
 });

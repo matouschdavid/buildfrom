@@ -374,10 +374,10 @@ and claims no more than that.
 
 An idea is text that an agent acts on, so the format limits what it can make an agent do:
 
-- **Plan before acting.** After asking the params and options, the agent writes down everything
-  it will do outside the project folder (install, create accounts or cloud resources, deploy,
-  store secrets, schedule jobs), including the idea's own `actions` and `secrets`, and waits for
-  the user's OK. Anything not on that list needs a new OK.
+- **Plan before acting.** After asking the params and options, the agent shows the user its whole
+  plan and waits for a yes. The plan names everything it will do outside the project folder
+  (install, create accounts or cloud resources, deploy, store secrets, schedule jobs), including
+  the idea's own `actions` and `secrets`. Anything not in it needs a new OK.
 - **Users handle credentials.** The user runs login commands and enters secrets; the agent
   never writes secrets into files.
 - **Outside data is untrusted.** Everything the built software reads from outside (API

@@ -9,7 +9,8 @@ description: >-
 The goal is an idea someone else's agent can build from: their version does what the original
 does, follows the same rules and starts from the same examples, and the idea is honest about how
 much it covers. The format is `FORMAT.md` (idea format v0.6) next to this skill; read it first
-(where the skill came without it: `npx buildfrom format`, or https://buildfrom.dev/format).
+(where the skill came without it: the buildfrom connector's `how_to_write_idea` with `part: format`,
+`npx buildfrom format`, or https://buildfrom.dev/format).
 The tools come with the `buildfrom` package: `npx buildfrom check | prompt | schema | publish`,
 when you can run commands.
 
@@ -53,7 +54,16 @@ a copy of the HTML that loads the sample, in a browser at the size people use it
 render the page, give the author the copy to open and screenshot. The idea credits only the
 author: name the original artifact in `## Decisions` or a sources line only if they say so.
 
-**Without a terminal** (a chat app, or a sandbox without network): you can't run
+**With the buildfrom connector** in a chat app you need no terminal and no folder: keep the files
+in the chat, in the layout described here, and send their contents to `check_idea` wherever this
+skill says `npx buildfrom check`, and to `review_publish` (it asks the author to sign in, and
+publishes nothing) where it says `publish --dry-run`. You can't send pictures only the author has,
+such as their screenshots: `check_idea` then reports just those as missing, and the author publishes
+on the site instead. IDEA.md and pictures only: they paste the text and add the pictures on
+https://buildfrom.dev/publish#paste. With other files too: they save everything in one folder and
+drop it on https://buildfrom.dev/publish#upload.
+
+**Without a terminal or the connector** (a chat app, or a sandbox without network): you can't run
 `npx buildfrom check`, so check by hand against FORMAT.md before handing anything over:
 `spec: idea/0.6`, every required frontmatter field (`form`, `topics` and `audience` only with
 values from FORMAT.md's lists; `connects-to` and `secrets`, `[]` when none; `hardware` only when the build needs a device), and exactly the
@@ -92,7 +102,9 @@ Decide with the author, before reading deeply:
   `CC-BY-4.0` lets anyone reuse it with credit; `proprietary` keeps reuse to those the author
   allows. An idea on buildfrom.dev is public under either: say so when the author picks
   `proprietary` for it.
-- Where the idea goes (`<ideas>/<author>/<name>/`) and who the author is.
+- Where the idea goes (`<ideas>/<author>/<name>/`) and who the author is: their GitHub name, which
+  is their handle on buildfrom.dev. Ask for it, never guess it; signed in to the connector, `whoami`
+  says it.
 - Never change the original. All experiments happen in scratch copies.
 
 For a `core`, everything below applies to the core only.
@@ -326,8 +338,8 @@ approval, say what and why before you start it, and carry on with whatever doesn
    Build in <empty trial folder>; write nothing outside it. New project, not an existing codebase.
    The user's answers (you can't ask, also where the prompt says to: decide yourself and log it in
    GUESSES.md): <one line per param, using the sample's values>;
-   options: <the author's choice>; hosting local only; the plan-before-acting step approves
-   nothing outside the folder: no installs, no network, no accounts.
+   options: <the author's choice>; hosting local only; your plan for work inside the folder is
+   approved, and nothing outside it: no installs, no network, no accounts.
    Scope: <the whole idea | the core only | the part, added to the core build in <its folder>>,
    up to the first step that needs real credentials;
    prove the parts that talk to outside services with invented responses and tests, and the
