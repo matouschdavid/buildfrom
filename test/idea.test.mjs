@@ -125,6 +125,6 @@ test("verified: takes only a scored rebuild; an idea without the line passes", a
   assert.equal(await about(""), 0);
   assert.equal(await about("verified: 1.0.0, 2026-12-13, whole, acceptance 9/9, 1 rebuild\n"), 0);
   assert.equal(await about("verified: 0.6.0, 2026-12-03, whole, acceptance 22 pass on screenshots + 10 by tests + 1 partial of 33\n"), 0);
-  for (const claim of ["not tested yet", "false", "1.0.0", "1.0.0, 2026-12-13, whole, 1 rebuild", "1.0.0, 2026-12-13, whole, acceptance not scored"])
+  for (const claim of ["not tested yet", "false", "1.0.0", "1.0.0, 2026-12-13, whole, 1 rebuild", "1.0.0, 2026-12-13, whole, acceptance not scored, 1 rebuild", "[1.0.0, 2026-12-13, whole, acceptance 9/9, 1 rebuild]"])
     assert.equal(await about(`verified: ${claim}\n`), 1, claim);
 });
