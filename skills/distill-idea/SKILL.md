@@ -60,7 +60,7 @@ values from FORMAT.md's lists; `connects-to` and `secrets`, `[]` when none; `har
 sections the level asks for in the order of FORMAT.md's table (every level has `## Decisions`;
 `## Beyond the core` only a core; a part's `## Contract` starts with `### From the core`).
 Save every file as UTF-8. Give the author the files to download and the folder they go in (`<name>/IDEA.md`, `examples/`,
-`files/`). Step 7 then runs in new chats the author starts (see "In a chat app without subagents").
+`files/`); working files go into `<name>.work/` beside that folder, not in it. Step 7 then runs in new chats the author starts (see "In a chat app without subagents").
 
 **Nothing is published unless the author asks.** The skill ends with files and a report; step 9
 publishes to a buildfrom hub only on the author's explicit request.
@@ -393,14 +393,15 @@ First make the idea folder publishable as it is:
 npx buildfrom publish <idea> --dry-run   # publishes nothing; no sign-in
 ```
 
-If the idea's version is already published, raise `version` in IDEA.md first; otherwise the command
-asks for a newer one or sets it itself.
+If the idea's version is already published, raise `version` in IDEA.md first, and the version in
+`verified:` with it; otherwise the command asks for a newer one or sets it itself.
 
-Fix what it calls possibly private and run it again until it finds nothing more. Then compare the
-files that go out with the folder: a file it left out is either missing from IDEA.md or belongs in
-the work folder.
+Fix what it calls possibly private and run it again until only findings that belong in the idea are
+left (`/home/pi` on a Raspberry Pi, a public contact address); name those to the author in the
+report. Then compare the files that go out with the folder: a file it left out is either missing
+from IDEA.md or belongs in the work folder.
 
-Where you can't run it, do the same by hand: list every file in the idea folder, and search the
+Where you can't run it, or it stops at a finding that stays, do the same by hand: list every file in the idea folder, and search the
 text files, reports included, for absolute paths (`/Users/`, `/home/`, `C:\Users\`), email
 addresses and keys.
 
