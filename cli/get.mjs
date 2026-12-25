@@ -72,7 +72,7 @@ async function fetchIdea(hub, author, name, wanted) {
 }
 
 function header(hub, { author, name, row, meta }) {
-  console.log(`\n${c.bold(`${meta.title} ${row.version}`)} · ${meta.level} · ${authorVerified(meta.verified, row.version)}`);
+  console.log(`\n${c.bold(`${meta.title} ${row.version}`)} · ${meta.level}${meta.level === "sketch" && !meta.verified ? "" : ` · ${authorVerified(meta.verified, row.version)}`}`);
   console.log(c.dim(meta.summary));
   console.log(c.dim(`${hub}/${author}/${name}\n`));
 }
@@ -194,7 +194,7 @@ export async function get(hub, ref, flags = {}) {
 // The hub's wording (Author-verified): the author's own rebuild, not a check buildfrom ran. A part's
 // rebuild was on top of a core build, named at the end: "…, on author/core@version".
 export function authorVerified(verified, version) {
-  if (!verified) return "not author-verified";
+  if (!verified) return "Not tested yet";
   const at = verified.split(",")[0].trim(), score = verified.match(/acceptance\s+(\d+)\/(\d+)/);
   const on = verified.match(/,\s*on\s+([\w-]+\/[\w-]+@\d+\.\d+\.\d+)\s*$/)?.[1];
   return `Author-verified: a fresh agent rebuilt it${on ? ` on ${on}` : ""}${score ? `, ${score[1]}/${score[2]}` : ""}${at === version ? "" : ` (at ${at})`}`;

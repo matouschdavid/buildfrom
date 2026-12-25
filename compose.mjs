@@ -71,7 +71,9 @@ There is no code to copy.
 
 > ${meta.summary}
 
-${LEVEL_NOTE[meta.level]}
+${LEVEL_NOTE[meta.level]}${meta.level === "sketch" || meta.verified ? "" : `
+**Not tested yet:** no fresh agent has rebuilt this idea from its text alone, so something may be
+missing. Where it leaves a gap, ask the user instead of guessing.`}
 
 ${ORIGIN_NOTE[meta.origin]}
 ${extendsList.length ? `\nThis idea extends ${extendsList.map((e) => `\`${e}\``).join(", ")}. It describes only what it adds; the build needs what it extends.\n${coreNote(extendsList, answers?.cores)}\n` : ""}

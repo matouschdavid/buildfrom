@@ -22,7 +22,9 @@ Skip this when the user already named one (`author/name`, or a link
   the same results as JSON. The user can also look at `https://buildfrom.dev/browse?q=<words>`.
 
 Show the user the two or three best matches: title, `id`, one line of summary, its level (`sketch`
-is the thought only; `whole` and `core` were rebuilt from the idea and scored). Let them pick;
+is the thought only; `whole` and `core` describe software completely) and whether it is tested
+(`verified`: a fresh agent rebuilt it from the idea alone and the result was scored; a `whole` or
+`core` idea without it is not tested yet, so say so). Let them pick;
 don't pick for them. If nothing fits, say so: building from scratch is fine, and a good result
 can become an idea later (the distill-idea skill).
 

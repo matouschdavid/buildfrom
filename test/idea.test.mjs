@@ -117,3 +117,14 @@ test("text saved in the wrong encoding: an error when it isn't UTF-8, a warning 
     assert.match(errors[0], /^examples\/out.txt: not UTF-8/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+// An idea without the test rebuild is published as "Not tested yet"; a verified: line that isn't a
+// scored rebuild would get it the Author-verified label instead.
+test("verified: takes only a scored rebuild; an idea without the line passes", async () => {
+  const about = async (line) => (await errorsOf(sketch("idea/0.5", line))).filter((e) => /verified/.test(e)).length;
+  assert.equal(await about(""), 0);
+  assert.equal(await about("verified: 1.0.0, 2026-12-13, whole, acceptance 9/9, 1 rebuild\n"), 0);
+  assert.equal(await about("verified: 0.6.0, 2026-12-03, whole, acceptance 22 pass on screenshots + 10 by tests + 1 partial of 33\n"), 0);
+  for (const claim of ["not tested yet", "false", "1.0.0", "1.0.0, 2026-12-13, whole, 1 rebuild", "1.0.0, 2026-12-13, whole, acceptance not scored"])
+    assert.equal(await about(`verified: ${claim}\n`), 1, claim);
+});
