@@ -17,7 +17,7 @@ const BACKUPS = join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), 
 const filesOf = (dir, base = dir) => readdirSync(dir, { withFileTypes: true })
   .flatMap((d) => (d.isDirectory() ? filesOf(join(dir, d.name), base) : [relative(base, join(dir, d.name))])).sort();
 
-// The skill as the package ships it: SKILL.md plus FORMAT.md.
+// The skill as the package ships it: its folder plus FORMAT.md.
 function shipped() {
   const src = join(PKG, "skills", "distill-idea");
   const files = new Map(filesOf(src).map((f) => [f, readFileSync(join(src, f))]));

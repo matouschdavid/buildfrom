@@ -18,12 +18,17 @@ test("the skill's name and description fit what the Claude app accepts", () => {
   assert.ok(description.length > 0 && description.length <= 1024, `description is ${description.length} characters`);
 });
 
+// Le Chat's free app read the first 32,793 characters of a page and dropped the rest (December 2026).
+test("a chat app can read each of the skill's files whole", () => {
+  for (const [f, data] of Object.entries(shipped())) assert.ok(data.toString("utf8").length < 30_000, `${f} is ${data.toString("utf8").length} characters`);
+});
+
 // distill run in a fresh home folder, without Claude Code on the PATH.
 function distillIn(home) {
   const env = { HOME: home, USERPROFILE: home, PATH: "/usr/bin:/bin", XDG_CONFIG_HOME: join(home, ".config") };
   return spawnSync(process.execPath, [join(ROOT, "bin", "buildfrom.mjs"), "distill", "--no-start"], { env, encoding: "utf8" });
 }
-const shipped = () => ({ "SKILL.md": readFileSync(join(ROOT, "skills", "distill-idea", "SKILL.md")), "FORMAT.md": readFileSync(join(ROOT, "FORMAT.md")) });
+const shipped = () => ({ "SKILL.md": readFileSync(join(ROOT, "skills", "distill-idea", "SKILL.md")), "PARTS.md": readFileSync(join(ROOT, "skills", "distill-idea", "PARTS.md")), "FORMAT.md": readFileSync(join(ROOT, "FORMAT.md")) });
 
 test("distill installs the skill where most agents look, and for Claude Code only where it's set up", () => {
   const home = mkdtempSync(join(tmpdir(), "home-"));
