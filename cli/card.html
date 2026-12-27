@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your card</title>
+<link rel="icon" href="data:,">
+<style nonce="NONCE">
+/* The card looks as on buildfrom.dev/browse (pin() and .pin in the hub); its colours are the hub's .tone-0 to .tone-7. */
+*{box-sizing:border-box}html{-webkit-font-smoothing:antialiased}[hidden]{display:none!important}
+:root{--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--g:#157a40;--sig:#3ddc84;--mut:#56605a;--ink:#15171c;--ease:cubic-bezier(.2,.8,.2,1)}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:#f4f6f5}
+h1,h2,p{margin:0;text-wrap:balance}button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--g);outline-offset:3px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px clamp(18px,4vw,48px);font-size:15px;color:var(--mut)}
+.top b{font:700 17px var(--mono);display:flex;gap:12px;align-items:center;color:var(--ink)}.top i{font:700 13px var(--mono);background:#0c0f0d;color:var(--sig);border-radius:7px;padding:5px 7px}
+main{max-width:1000px;margin:0 auto;padding:44px 24px 56px}
+h1{font-size:30px;font-weight:750;letter-spacing:-.03em;line-height:1.15}
+.lead{color:var(--mut);font-size:16px;line-height:1.5;margin:8px 0 32px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:56px;align-items:start}
+
+.card{min-width:0}
+.cover{position:relative;display:block;aspect-ratio:1.9;border-radius:18px;overflow:hidden;background:var(--tone,#111);color:var(--on-tone);container-type:size}
+.cover img,.cover video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cover .shot{object-position:top}
+.cover .tall{object-fit:contain}
+.cover .name{position:absolute;inset:0;display:flex;align-items:flex-end;padding:7cqi;font-size:min(17cqi,40cqh);font-weight:750;line-height:.98;letter-spacing:-.04em;overflow-wrap:anywhere}
+.tone-0{--tone:#3ddc84;--on-tone:#0c2a19}.tone-1{--tone:#2b1766;--on-tone:#e9e2ff}.tone-2{--tone:#ff7a59;--on-tone:#35110a}.tone-3{--tone:#ffd23f;--on-tone:#33270a}
+.tone-4{--tone:#0f4c5c;--on-tone:#d8f4f4}.tone-5{--tone:#9ecbff;--on-tone:#0e2742}.tone-6{--tone:#f7b4d0;--on-tone:#45132b}.tone-7{--tone:#17231c;--on-tone:#3ddc84}
+.row{display:flex;gap:16px;justify-content:space-between;align-items:center;padding:14px 2px 0}
+.row>div{min-width:0}.row h2{font-size:20px;font-weight:750;letter-spacing:-.02em;line-height:1.3;overflow-wrap:anywhere}
+.row p{font-size:15px;line-height:1.45;color:var(--mut);overflow-wrap:anywhere}
+.get{flex:none;border-radius:10px;padding:8px 12px;background:#e2e8e4;font-size:14px;font-weight:600}
+.hold{position:absolute;inset:auto 10px 10px auto;min-height:36px;border:0;border-radius:99px;padding:0 13px;background:rgba(12,15,13,.75);color:#fff;font-size:13px}
+
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend,.lab{display:block;padding:0;font-size:15px;font-weight:650;margin-bottom:8px}
+.pick{position:relative;cursor:pointer;display:grid;grid-template-columns:84px 1fr;gap:0 14px;align-items:center;padding:8px;border-radius:12px;font-size:15px;line-height:1.35}
+.pick input{position:absolute;opacity:0;pointer-events:none}
+.pick .cover{border-radius:7px}.pick>span:last-child{min-width:0;overflow-wrap:anywhere}
+.pick small{display:block;font-size:13.5px;color:var(--mut);margin-top:2px}
+.pick:hover{background:#eaeeec}.pick:has(:checked){background:#fff;box-shadow:0 0 0 1.5px var(--ink)}
+.pick:has(:focus-visible){outline:3px solid var(--g);outline-offset:2px}
+.field{display:flex;gap:8px;margin-top:10px}
+.field input,#say{flex:1;min-width:0;width:100%;height:40px;border:1px solid #87928b;border-radius:10px;background:#fff;font:inherit;font-size:15px;padding:0 12px;color:inherit}
+input::placeholder{color:#6b756f;opacity:1}
+.field button,.quiet{flex:none;height:40px;border:0;border-radius:10px;padding:0 14px;background:#e2e8e4;color:var(--ink);font-weight:600;font-size:14px}
+.asked{font-size:14px;line-height:1.5;color:var(--mut);margin-top:10px}.asked .quiet{display:block;margin-top:8px}
+.sentence{margin-top:28px}
+.left{font-size:13.5px;color:var(--mut);margin-top:6px;min-height:20px}.bad{color:#a3260f}
+.use{height:42px;border:0;border-radius:10px;padding:0 18px;background:var(--ink);color:#fff;font-weight:600;font-size:15px;margin-top:14px}
+button:disabled{opacity:.4;cursor:default}
+#wrong{font-size:14px;line-height:1.5;margin-top:10px}
+
+.end{position:fixed;inset:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:var(--sig);color:#06120b;padding:24px;overflow:auto}
+.end[open]{display:grid;place-content:center;justify-items:center;text-align:center;gap:26px}
+.end h2{font-size:clamp(44px,7.4vw,118px);font-weight:750;letter-spacing:-.045em;line-height:1}.end p{font-size:clamp(18px,1.6vw,22px);line-height:1.5;max-width:560px}
+.end .cover{width:min(420px,78vw)}.end .again{min-height:44px;font-size:16px}
+.end button{border:0;background:none;text-decoration:underline;text-underline-offset:4px;min-height:44px;color:inherit}
+.end :focus-visible{outline-color:#06120b}.end h2:focus{outline:0}
+@media(prefers-reduced-motion:no-preference){
+#big>*{animation:in .4s both}@keyframes in{from{opacity:0;scale:1.03}}
+.end[open]{animation:rise .6s var(--ease)}@keyframes rise{from{clip-path:inset(100% 0 0)}to{clip-path:inset(0)}}}
+@media(max-width:800px){main{padding:26px 18px 40px}h1{font-size:26px}.lead{margin-bottom:22px}.two{grid-template-columns:minmax(0,1fr);gap:28px}.field input,#say{font-size:16px;height:44px}.field button,.quiet,.use{height:44px}.use{width:100%}.top{font-size:14px}}
+</style>
+</head>
+<body>
+<header class="top"><b><i aria-hidden="true">&gt;_</i><span>buildfrom</span></b><span>Only on your computer so far</span></header>
+<main>
+<h1>Your card on Browse</h1>
+<p class="lead" id="lead"></p>
+<div class="two">
+  <div class="card"><div class="cover" id="big"></div><div class="row"><div><h2 id="title"></h2><p id="line"></p></div><span class="get" aria-hidden="true">Copy line</span></div></div>
+  <div>
+    <fieldset><legend>Picture</legend><div id="picks"></div></fieldset>
+    <form class="field" id="ask"><input aria-label="Say what the picture should show" placeholder="Or say what to show" autocomplete="off" maxlength="300"><button></button></form>
+    <div class="asked"><p id="told" role="status"></p><button class="quiet" id="copy" type="button" hidden>Copy it for your agent</button></div>
+    <div class="sentence"><label class="lab" for="say">Sentence</label><input id="say" autocomplete="off" aria-describedby="left"><p class="left" id="left" role="status"></p></div>
+    <button class="use" id="use">Use this card</button>
+    <p class="bad" id="wrong" role="alert"></p>
+  </div>
+</div>
+</main>
+<dialog class="end" aria-labelledby="fin"><div class="cover" id="small"></div><h2 id="fin" tabindex="-1" autofocus>That’s your card.</h2><p>Go back to your agent. It shows you everything that goes out, and publishes only after your yes.</p><div class="again"><button id="change">Change it</button><span id="late" hidden>To change it, tell your agent.</span></div></dialog>
+<script nonce="NONCE">
+const $ = (s) => document.querySelector(s), calm = matchMedia("(prefers-reduced-motion: reduce)");
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const big = $("#big"), say = $("#say"), use = $("#use"), end = $(".end"), askBox = $("#ask input"), askGo = $("#ask button"), told = $("#told"), copy = $("#copy");
+let now = null, picked = 0, over = false, touched = false, busy = false, wanted = "", making = false, late = 0, missed = 0;
+
+const get = (path) => fetch(path).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const post = (path, body) => fetch(path, { method: "POST", body: JSON.stringify(body) }).then(async (r) => ({ ok: r.ok, ...(await r.json()) })).catch(() => null);
+
+// A face as on Browse: a tall picture shows whole, a cover is cut around its centre, a stand-in screenshot from its top.
+function face(box, n, playing) {
+  const it = now.items[n], src = it.file ? `file/${n + 1}${it.video ? "/still" : ""}?${now.key}` : now.bare ? "bare" : null;
+  box.className = `cover tone-${now.tone}`;
+  if (!src) return box.replaceChildren(el("span", { className: "name", textContent: now.title }));
+  const img = el("img", { alt: "", className: it.file ? "" : "shot" });
+  img.onload = () => img.classList.toggle("tall", img.naturalHeight >= img.naturalWidth * 1.2);
+  img.src = src;
+  box.replaceChildren(img);
+  if (!playing || !it.video) return;
+  const film = el("video", { src: `file/${n + 1}?${now.key}`, muted: true, loop: true, playsInline: true }), hold = el("button", { type: "button", className: "hold", textContent: "Play" });
+  film.setAttribute("aria-hidden", "true");
+  film.onplay = film.onpause = () => { hold.textContent = film.paused ? "Play" : "Pause"; };
+  hold.onclick = () => (film.paused ? film.play().catch(() => {}) : film.pause());
+  box.append(film, hold);
+  if (!calm.matches) film.play().catch(() => {});
+}
+function show(n) { picked = n; face(big, n, true); }
+function list() {
+  $("#picks").replaceChildren(...now.items.map((it, n) => {
+    const box = el("span"), radio = el("input", { type: "radio", name: "cover", checked: n === picked });
+    radio.onchange = () => { touched = true; show(n); };
+    face(box, n);
+    return el("label", { className: "pick" }, radio, box, el("span", {}, it.name, ...(it.why ? [el("small", { textContent: it.why })] : [])));
+  }));
+}
+const sentence = () => say.value.replace(/\s+/g, " ").trim();
+function count() {
+  const n = [...sentence()].length, more = n - now.max;
+  $("#line").textContent = sentence();
+  $("#left").textContent = more > 0 ? `${more} character${more === 1 ? "" : "s"} too long for a card` : n ? `${-more} character${more === -1 ? "" : "s"} left` : "Your card needs a sentence";
+  $("#left").classList.toggle("bad", more > 0 || !n);
+  use.disabled = busy || over || more > 0 || !n;
+}
+say.oninput = () => { touched = true; count(); };
+
+// "Make it" only while the agent's command is waiting for an answer; else the author takes the words over.
+function asking() { askGo.textContent = making ? "Making it" : now.waiting ? "Make it" : "Copy for your agent"; askGo.disabled = over || making; }
+const words = (text) => `Please make another picture for my card: ${text}`;
+async function copied(button) {
+  const was = button.textContent;
+  try { await navigator.clipboard.writeText(words(wanted)); button.textContent = "Copied"; } catch { told.textContent = `Send this to your agent: ${words(wanted)}`; return; }
+  setTimeout(() => { if (button.textContent === "Copied") button.textContent = was; }, 2000);
+}
+$("#ask").onsubmit = async (e) => {
+  e.preventDefault();
+  const text = askBox.value.replace(/\s+/g, " ").trim();
+  if (!text || making) return askBox.focus();
+  making = now.waiting && !!(await post("ask", { text }))?.heard;
+  wanted = text;
+  if (making) { told.textContent = "Your agent has your words. The new picture shows up here. Nothing after a minute or two?"; copy.hidden = false; askBox.value = ""; asking(); return; }
+  told.textContent = "Paste it to your agent. The new picture shows up here.";
+  asking(); copied(askGo);
+};
+copy.onclick = () => copied(copy);
+
+async function look() {
+  const next = await get(`state${touched ? "?busy" : ""}`);
+  touched = false;
+  // One missed answer is a computer waking up; the third is a page that has ended.
+  if (!next && ++missed < 3) return setTimeout(look, 2000);
+  if (!next) { if (!end.open) { over = true; $("#wrong").textContent = "This page has ended. Ask your agent to open your card again."; count(); asking(); } return; }
+  missed = 0;
+  const fresh = next.key !== now.key;
+  now = next;
+  if (fresh) {
+    if (wanted) { picked = now.items.length - 1; wanted = ""; making = false; told.textContent = ""; copy.hidden = true; askBox.value = ""; } else picked = Math.min(picked, now.items.length - 1);
+    list(); show(picked);
+  }
+  asking();
+  setTimeout(look, 2000);
+}
+use.onclick = async () => {
+  busy = true; count(); $("#wrong").textContent = "";
+  const done = await post("choose", { number: picked + 1, sentence: say.value, key: now.key });
+  busy = false; count();
+  if (!done?.ok) { $("#wrong").textContent = done?.error ?? "Your card couldn't be saved. Ask your agent to open it again."; return; }
+  big.querySelector("video")?.pause();
+  face($("#small"), picked);
+  $("#change").hidden = false; $("#late").hidden = true;
+  const tooLate = () => { $("#change").hidden = true; $("#late").hidden = false; };
+  $("#change").onclick = async () => { clearTimeout(late); if ((await post("change", {}))?.ok) end.close(); else tooLate(); };
+  late = setTimeout(tooLate, done.grace - 1000);
+  end.showModal();
+};
+addEventListener("pagehide", () => navigator.sendBeacon("left"));
+end.addEventListener("cancel", (e) => { e.preventDefault(); if (!$("#change").hidden) $("#change").click(); });
+
+(async () => {
+  now = await get("state");
+  if (!now) return;
+  picked = now.current; document.title = `Your card: ${now.title}`;
+  $("#title").textContent = now.title; $("#lead").textContent = `This is what people see before they open ${now.title}.`;
+  say.value = now.sentence;
+  list(); show(picked); count(); asking(); setTimeout(look, 2000);
+})();
+</script>
+</body>
+</html>

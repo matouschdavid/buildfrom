@@ -96,6 +96,7 @@ export async function publish(hub, dirArg, flags = {}) {
   list("Goes out:", [...chosen].sort());
   list("Left out:", [...left, ...notChosen].map((l) => `${l.path} ${c.dim(`(${l.why})`)}`));
   list("Possibly private:", [...byFile].flatMap(([file, hits]) => [...hits.slice(0, 8), ...(hits.length > 8 ? [`${file}: … and ${hits.length - 8} more`] : [])]));
+  if (meta.cover || meta.card) list("Card:", [`Picture: ${meta.cover ?? c.dim("no cover, so Browse shows the first screenshot, else the name")}`, `Sentence: ${meta.card ?? c.dim("none, so Browse shortens the summary")}`]);
   const cover = coverNote(meta, [...chosen]);
   if (cover) list("Cover:", [cover]);
   console.log("");

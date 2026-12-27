@@ -17,6 +17,7 @@ const HELP = `buildfrom: build your own version of someone's software from their
   buildfrom whoami
 
 For the distill skill:
+  buildfrom card <idea folder>            show the author suggestions for the idea's card, to pick one
   buildfrom check <idea folder>           does the idea follow the format?
   buildfrom prompt <idea folder>          the prompt a builder's agent gets
   buildfrom schema <sample.json>          draft a JSON schema for a sample
@@ -27,6 +28,7 @@ Options: --hub <url> (or BUILDFROM_URL; default ${hubUrl()}), --yes (take every 
     --core get|have|skip (a part: get the core it extends too, the project has it, or neither)
   publish: --dry-run, --version x.y.z, --changes "what changed"
   distill: --no-start
+  card: --wait, --again, --pick <number>, --sentence "for the card"
   get and distill: --agent claude|codex|vibe (the coding agent to start; default claude)`;
 
 const argv = process.argv.slice(2);
@@ -45,6 +47,10 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === "--option") { const [k, v] = val().split("="); flags.options[k] = /^(on|yes|true|1)$/i.test(v); }
   else if (a === "--yes" || a === "-y") state.yes = true;
   else if (a === "--dry-run") flags.dryRun = true;
+  else if (a === "--pick") flags.pick = val();
+  else if (a === "--sentence") flags.sentence = val();
+  else if (a === "--wait") flags.wait = true;
+  else if (a === "--again") flags.again = true;
   else if (a === "--existing") flags.existing = true;
   else if (a === "--no-start") flags.start = false;
   else if (a === "--help" || a === "-h") pos.unshift("help");
@@ -68,6 +74,11 @@ try {
       if (!saved) fail(`Not signed in to ${hub}. Run: buildfrom login`);
       const me = await (await import("../cli/login.mjs")).signedIn(hub);
       console.log(`${me.handle} on ${hub}`);
+      break;
+    }
+    case "card": {
+      if (!rest[0]) fail("usage: buildfrom card <idea folder>", 2);
+      await (await import("../cli/card.mjs")).card(resolve(rest[0]), flags);
       break;
     }
     case "check": {
@@ -96,7 +107,7 @@ try {
     default: {
       // A typo of a command, or a word meant as an idea (npx buildfrom Twig): say which, not the whole help.
       const { closest, didYouMean, self } = await import("../cli/suggest.mjs");
-      const COMMANDS = ["get", "distill", "publish", "login", "whoami", "check", "prompt", "schema", "format", "version", "help"];
+      const COMMANDS = ["get", "distill", "publish", "login", "whoami", "card", "check", "prompt", "schema", "format", "version", "help"];
       const near = !cmd.includes("/") && closest(cmd, COMMANDS);
       if (near) fail(`${cmd} isn't a command. Did you mean:  ${self()} ${near}`, 2);
       fail(`${cmd} isn't a command or an idea (ideas are author/name).\n${await didYouMean(hub, cmd)}\nAll commands:  ${self()} --help`, 2);
