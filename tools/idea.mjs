@@ -166,6 +166,17 @@ export const nextVersion = (v, part) => {
   return part === "major" ? `${a + 1}.0.0` : part === "minor" ? `${a}.${b + 1}.0` : `${a}.${b}.${p + 1}`;
 };
 export const setField = (md, field, value) => md.replace(new RegExp(`^${field}: .*$`, "m"), `${field}: ${value}`);
+// The card's three fields (cover, cover-still, card) set or, where a value is missing, taken out. Only in the
+// frontmatter: the text below may have a line that starts with "card:" too.
+export function setCard(md, values) {
+  const eol = md.includes("\r\n") ? "\r\n" : "\n", lines = md.split(/\r?\n/);
+  for (const field of ["cover", "cover-still", "card"]) {
+    const end = lines.indexOf("---", 1), at = lines.findIndex((l, i) => i < end && l.startsWith(`${field}:`)), value = values[field];
+    if (at >= 0) lines.splice(at, 1, ...(value ? [`${field}: ${value}`] : []));
+    else if (value) lines.splice(end, 0, `${field}: ${value}`);
+  }
+  return lines.join(eol);
+}
 // The one-line changelog note (changes:), set, replaced, or removed when note is empty.
 export function setChanges(md, note) {
   note = String(note ?? "").replace(/\s+/g, " ").replace(/#/g, "no.").trim();

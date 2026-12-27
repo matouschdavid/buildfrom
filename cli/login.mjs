@@ -6,7 +6,7 @@ import { api, saveCredentials, credentials, HubError, env, envVar } from "./hub.
 import { c } from "./ask.mjs";
 
 // On Windows not explorer.exe: it can drop the ?code= part, and the page then asks for the code.
-const openBrowser = (url) => {
+export const openBrowser = (url) => {
   const [cmd, ...args] = platform() === "darwin" ? ["open"] : platform() === "win32" ? ["rundll32", "url.dll,FileProtocolHandler"] : ["xdg-open"];
   try { spawn(cmd, [...args, url], { stdio: "ignore", detached: true }).on("error", () => {}).unref(); } catch {}
 };
