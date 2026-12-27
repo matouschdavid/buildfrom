@@ -17,7 +17,7 @@ const BODY = 4096, ASK = 300, AWAY = 90e3; // a tab in the background asks for n
 
 // { url, agent, ended }: the author's address, the command's, and a promise for when it has stopped.
 export async function serve(dir, { idle = 3600e3, grace = GRACE } = {}) {
-  let from = load(dir), seen = 0, ending = null, waiting = new Set(), timer;
+  let from = load(dir), seen = 0, ending = null, waiting = new Set(), wishes = [], timer; // wishes: asked for while no agent was waiting, for the next that does
   const key = randomBytes(24).toString("base64url"), agentKey = randomBytes(24).toString("base64url");
   const server = createServer((req, res) => { answer(req, res).catch(() => { if (!res.headersSent) res.statusCode = 500; res.end(); }); });
   const ended = new Promise((done) => server.on("close", done));
@@ -27,7 +27,7 @@ export async function serve(dir, { idle = 3600e3, grace = GRACE } = {}) {
 
   const json = (res, status, body) => { res.statusCode = status; res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify(body)); };
   const shown = () => ({
-    title: from.title, sentence: from.sentence, max: COVER.sentence, tone: from.tone, bare: !!from.bare, current: from.current, waiting: waiting.size > 0,
+    title: from.title, sentence: from.sentence, max: COVER.sentence, tone: from.tone, bare: !!from.bare, current: from.current, waiting: waiting.size > 0, wish: wishes.length > 0,
     items: from.items.map((i) => ({ name: i.name, why: i.why, file: !!i.file, video: !!i.still })), key: from.key,
   });
   const send = (req, res, file) => {
@@ -62,6 +62,7 @@ export async function serve(dir, { idle = 3600e3, grace = GRACE } = {}) {
       if (what === "end") { json(res, 200, {}); return setImmediate(end); }
       if (what !== "next") return json(res, 404, {});
       busy();
+      if (wishes.length && !ending) return json(res, 200, { asked: wishes.splice(0).join(" / "), late: true });
       waiting.add(res);
       return res.on("close", () => waiting.delete(res));
     }
@@ -82,7 +83,7 @@ export async function serve(dir, { idle = 3600e3, grace = GRACE } = {}) {
       // The list the author saw: another one may have loaded since, with other numbers.
       if (body.key !== from.key) return json(res, 409, { error: "There are new suggestions. Choose again." });
       try { choose(dir, from, Number(body.number), body.sentence); } catch (e) { return json(res, 422, { error: e instanceof HubError ? `${e.message}.` : "Your card couldn't be saved. Tell your agent." }); }
-      clearTimeout(ending);
+      clearTimeout(ending); wishes = [];
       ending = setTimeout(() => { tell({ chosen: true }); end(); }, grace);
       return json(res, 200, { grace });
     }
@@ -91,7 +92,7 @@ export async function serve(dir, { idle = 3600e3, grace = GRACE } = {}) {
       const text = String(body.text ?? "").replace(/\s+/g, " ").trim().slice(0, ASK);
       if (!text) return json(res, 422, {});
       const heard = waiting.size > 0;
-      if (heard) tell({ asked: text });
+      if (heard) tell({ asked: text }); else wishes = [...wishes, text].slice(-5);
       return json(res, 200, { heard });
     }
     return json(res, 404, {});

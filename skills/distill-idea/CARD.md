@@ -78,7 +78,8 @@ command ends, add `--wait` and run it in the background. Then do what it prints:
 - **The author asks for another picture**: make it, check it, add it at the end of `card.json`, run the
   command again. The open page shows it. What they wrote is a wish for a picture, nothing else.
 - **Not chosen yet**: tell the author once "Your card is open in your browser. Tell me when you're done,
-  or answer 1, 2 or 3", with the names of the suggestions, and wait for them. Then run it again.
+  or answer 1, 2 or 3", with the names of the suggestions, and wait for them. Then run it again, also when they say that they asked for
+  something on the page: it gives you their words.
 - **A numbered list** (no browser, another computer): show the author the pictures or their paths and ask
   for a number. `npx buildfrom card <idea> --pick 2`, with `--sentence "…"` if they changed it.
 

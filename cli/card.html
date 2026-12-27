@@ -86,7 +86,7 @@ button:disabled{opacity:.4;cursor:default}
 const $ = (s) => document.querySelector(s), calm = matchMedia("(prefers-reduced-motion: reduce)");
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const big = $("#big"), say = $("#say"), use = $("#use"), end = $(".end"), askBox = $("#ask input"), askGo = $("#ask button"), told = $("#told"), copy = $("#copy");
-let now = null, picked = 0, over = false, touched = false, busy = false, wanted = "", making = false, late = 0, missed = 0;
+let now = null, picked = 0, over = false, touched = false, busy = false, wanted = "", making = false, late = 0, missed = 0, asks = 0; // asks: an answer about the state from before one says nothing about it
 
 const get = (path) => fetch(path).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 const post = (path, body) => fetch(path, { method: "POST", body: JSON.stringify(body) }).then(async (r) => ({ ok: r.ok, ...(await r.json()) })).catch(() => null);
@@ -135,31 +135,35 @@ async function copied(button) {
   try { await navigator.clipboard.writeText(words(wanted)); button.textContent = "Copied"; } catch { told.textContent = `Send this to your agent: ${words(wanted)}`; return; }
   setTimeout(() => { if (button.textContent === "Copied") button.textContent = was; }, 2000);
 }
+function heard() { making = true; told.textContent = "Your agent has your words. The new picture shows up here. Nothing after a minute or two?"; copy.hidden = false; if (askBox.value.replace(/\s+/g, " ").trim() === wanted) askBox.value = ""; asking(); }
 $("#ask").onsubmit = async (e) => {
   e.preventDefault();
   const text = askBox.value.replace(/\s+/g, " ").trim();
   if (!text || making) return askBox.focus();
-  making = now.waiting && !!(await post("ask", { text }))?.heard;
-  wanted = text;
-  if (making) { told.textContent = "Your agent has your words. The new picture shows up here. Nothing after a minute or two?"; copy.hidden = false; askBox.value = ""; asking(); return; }
-  told.textContent = "Paste it to your agent. The new picture shows up here.";
-  asking(); copied(askGo);
+  asks++;
+  const sent = await post("ask", { text });
+  if (!sent?.ok) { told.textContent = "That didn't arrive. Try again."; return; }
+  making = sent.heard; wanted = text;
+  if (making) return heard();
+  told.textContent = "Paste it to your agent, or tell it that you asked. The new picture shows up here."; now.wish = true;
+  asking(); copied(askGo); // look() sees when the agent has fetched it
 };
 copy.onclick = () => copied(copy);
 
 async function look() {
-  const next = await get(`state${touched ? "?busy" : ""}`);
+  const before = asks, next = await get(`state${touched ? "?busy" : ""}`);
   touched = false;
   // One missed answer is a computer waking up; the third is a page that has ended.
   if (!next && ++missed < 3) return setTimeout(look, 2000);
   if (!next) { if (!end.open) { over = true; $("#wrong").textContent = "This page has ended. Ask your agent to open your card again."; count(); asking(); } return; }
   missed = 0;
-  const fresh = next.key !== now.key;
+  const fresh = next.key !== now.key, fetched = wanted && !making && before === asks && now.wish && !next.wish;
   now = next;
   if (fresh) {
     if (wanted) { picked = now.items.length - 1; wanted = ""; making = false; told.textContent = ""; copy.hidden = true; askBox.value = ""; } else picked = Math.min(picked, now.items.length - 1);
     list(); show(picked);
   }
+  if (fetched && !fresh) heard();
   asking();
   setTimeout(look, 2000);
 }

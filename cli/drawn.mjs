@@ -3,6 +3,7 @@
 // and below the label that can sit at the top left. Pages for the browser (browser.mjs), never covers themselves.
 export const SIZE = [1200, 630];
 const SAFE = 540; // px wide, of the 630 every card shows
+const HIGH = 450;
 // The hub's colours for name cards (.tone-0 to .tone-7 in its style.css).
 export const COLOURS = {
   green: ["#3ddc84", "#0c2a19"], purple: ["#2b1766", "#e9e2ff"], coral: ["#ff7a59", "#35110a"], yellow: ["#ffd23f", "#33270a"],
@@ -13,11 +14,11 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 // words → { css, html }. delay(n) puts the nth thing's entrance in order.
 const delay = (n) => `style="--n:${n}"`;
 const KINDS = {
-  name: { words: [1, 1], colour: "green", draw: ([name]) => ({ html: `<b class="fit" data-max="300">${esc(name)}</b>` }) },
+  name: { words: [1, 1], colour: "green", draw: ([name]) => ({ html: `<b class="fit" data-max="300">${esc(name.trim()).replace(/\s+/g, '<i> </i>')}</b>`, css: ".more i{display:block;height:0;overflow:hidden}" }) },
   big: { words: [1, 2], colour: "yellow", draw: ([what, unit]) => ({ html: `<b class="fit" data-max="330">${esc(what)}</b>${unit ? `<span class="fit" data-max="76">${esc(unit)}</span>` : ""}`, css: "main{gap:14px}span{font-weight:650;letter-spacing:-.03em}" }) },
   keys: { words: [1, 3], colour: "blue", draw: (keys) => ({
     html: `<div class="keys fit" data-max="150">${keys.map((k) => `<kbd>${esc(k)}</kbd>`).join("")}</div>`,
-    css: ".keys{display:flex;gap:.22em}kbd{font:inherit;font-weight:700;letter-spacing:-.03em;background:#fff;color:#15171c;border-radius:.2em;padding:.32em .42em;box-shadow:0 .09em 0 var(--on)}",
+    css: ".keys{display:flex;gap:.22em}.keys.more{flex-direction:column}kbd{font:inherit;font-weight:700;letter-spacing:-.03em;background:#fff;color:#15171c;border-radius:.2em;padding:.32em .42em;box-shadow:0 .09em 0 var(--on)}",
   }) },
   lines: { words: [1, 6], colour: "dark", moves: true, draw: (lines) => ({
     lasts: .7 * lines.length + .4,
@@ -74,5 +75,6 @@ body{background:var(--bg);color:var(--on);font-family:-apple-system,BlinkMacSyst
 main{width:${SAFE}px;display:flex;flex-direction:column;align-items:center;text-align:center}
 .fit{white-space:nowrap;width:max-content}b{font-weight:800;letter-spacing:-.06em;line-height:1}${css}</style>
 <main>${html}</main>
-<script>for(const e of document.querySelectorAll(".fit")){const max=+e.dataset.max;e.style.fontSize=max+"px";e.style.fontSize=Math.min(max,max*${SAFE}/e.offsetWidth)+"px"}${script}</script></html>` };
+<script>for(const e of document.querySelectorAll(".fit")){const max=+e.dataset.max,fits=(c)=>{e.className=c;e.style.fontSize=max+"px";return Math.min(max,max*${SAFE}/e.offsetWidth,max*${HIGH}/e.offsetHeight)};
+const was=e.className,one=fits(was),more=fits(was+" more");e.className=more>one*1.15?was+" more":was;e.style.fontSize=(more>one*1.15?more:one)+"px"}${script}</script></html>` };
 }

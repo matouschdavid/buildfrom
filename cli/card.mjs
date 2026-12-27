@@ -190,7 +190,7 @@ export async function card(dir, flags = {}) {
   const made = chosen(dir, load(dir));
   if (news?.asked) {
     console.log(`The author asks for another picture (their words): ${news.asked}
-Make it, add it at the end of ${join(workDir(dir), "card.json")}, and run this command again. The open page then shows it.`);
+Make it, add it at the end of ${join(workDir(dir), "card.json")}, and run this command again. The open page then shows it.${news.late ? "\nThey asked while you weren't waiting. If you made exactly that already, just run it again." : ""}`);
   } else if (made && (news || !(await call(page, "/look")))) console.log(said(made));
   else if (news?.ended || !(await call(page, "/look"))) console.log(`The page is closed and nothing was chosen. Run this command again to open it, or ask the author for a number:\n${listed(dir, from)}`);
   else console.log(`${unopened ? "The page hasn't been opened. Give the author the address above, or ask" : "Not chosen yet; the page stays open for an hour. Tell the author you go on when they're done. They can also answer"} with a number:
