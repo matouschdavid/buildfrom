@@ -18,6 +18,7 @@ const HELP = `buildfrom: build your own version of someone's software from their
 
 For the distill skill:
   buildfrom card <idea folder>            show the author suggestions for the idea's card, to pick one
+  buildfrom cover <kind> <texts>          make a picture or video for the card (without texts: how)
   buildfrom check <idea folder>           does the idea follow the format?
   buildfrom prompt <idea folder>          the prompt a builder's agent gets
   buildfrom schema <sample.json>          draft a JSON schema for a sample
@@ -29,6 +30,7 @@ Options: --hub <url> (or BUILDFROM_URL; default ${hubUrl()}), --yes (take every 
   publish: --dry-run, --version x.y.z, --changes "what changed"
   distill: --no-start
   card: --wait, --again, --pick <number>, --sentence "for the card"
+  cover: --out <file.png|jpg|mp4>, --colour, --seconds, --size 1280x800, --run <script for the page>
   get and distill: --agent claude|codex|vibe (the coding agent to start; default claude)`;
 
 const argv = process.argv.slice(2);
@@ -49,6 +51,7 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === "--dry-run") flags.dryRun = true;
   else if (a === "--pick") flags.pick = val();
   else if (a === "--sentence") flags.sentence = val();
+  else if (["--out", "--colour", "--seconds", "--size", "--run"].includes(a)) flags[a.slice(2)] = val();
   else if (a === "--wait") flags.wait = true;
   else if (a === "--again") flags.again = true;
   else if (a === "--existing") flags.existing = true;
@@ -81,6 +84,7 @@ try {
       await (await import("../cli/card.mjs")).card(resolve(rest[0]), flags);
       break;
     }
+    case "cover": await (await import("../cli/cover.mjs")).cover(rest[0], rest.slice(1), flags); break;
     case "check": {
       if (!rest[0]) fail("usage: buildfrom check <idea folder>", 2);
       const { check, warnings, parse } = await import("../tools/idea.mjs");
@@ -107,7 +111,7 @@ try {
     default: {
       // A typo of a command, or a word meant as an idea (npx buildfrom Twig): say which, not the whole help.
       const { closest, didYouMean, self } = await import("../cli/suggest.mjs");
-      const COMMANDS = ["get", "distill", "publish", "login", "whoami", "card", "check", "prompt", "schema", "format", "version", "help"];
+      const COMMANDS = ["get", "distill", "publish", "login", "whoami", "card", "cover", "check", "prompt", "schema", "format", "version", "help"];
       const near = !cmd.includes("/") && closest(cmd, COMMANDS);
       if (near) fail(`${cmd} isn't a command. Did you mean:  ${self()} ${near}`, 2);
       fail(`${cmd} isn't a command or an idea (ideas are author/name).\n${await didYouMean(hub, cmd)}\nAll commands:  ${self()} --help`, 2);

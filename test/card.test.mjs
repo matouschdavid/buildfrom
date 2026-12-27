@@ -159,13 +159,25 @@ test("the page ends after a choice, unless the author changes it, and when nothi
   assert.equal(await within(page.ended, 1000), true);
 });
 
-test("what the author asks for reaches a waiting agent, and the page knows when none waits", async () => {
+test("what the author asks for reaches the agent once, also when it wasn't waiting", async () => {
   page = await serve(dir);
-  assert.equal((await post("ask", { text: "the console" })).json.heard, false);
+  assert.equal((await post("ask", { text: "a tree" })).json.heard, false);
+  assert.deepEqual((await ask("next", { base: `${page.agent}/` })).json, { asked: "a tree", late: true });
+  assert.equal((await ask("state")).json.wish, false, "fetched, so not told again");
+  await post("ask", { text: "keys" });
+  await post("ask", { text: "a map" });
+  writeFileSync(join(`${dir}.work`, "card", "card.json"), readFileSync(join(`${dir}.work`, "card", "card.json"), "utf8").replace("The switch", "The keys"));
+  await ask("look", { base: `${page.agent}/` });
+  assert.equal((await ask("next", { base: `${page.agent}/` })).json.asked, "keys / a map", "new pictures may answer something else");
   const told = ask("next", { base: `${page.agent}/` });
   while (!(await ask("state")).json.waiting);
   assert.equal((await post("ask", { text: "the\nconsole" })).json.heard, true);
   assert.deepEqual((await told).json, { asked: "the console" });
+
+  await post("ask", { text: "too late" });
+  await post("choose", { number: 1, sentence: "Hi.", key: load(dir).key });
+  await post("change", {});
+  assert.equal((await ask("state")).json.wish, false, "a choice settles it");
 });
 
 test("without a browser the agent gets a numbered list, and a number does the same as the page", () => {

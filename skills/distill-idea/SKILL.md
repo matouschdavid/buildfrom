@@ -221,11 +221,8 @@ inventory, not the README:
   hardware line is a kind from FORMAT.md's list and what it is: the device, what the build talks
   to (firmware, protocol, port) and the models it was tried on, since people search for their
   own model or firmware. Tag optional hardware `[option: x]`.
-- **The card** (optional): `card:`, one sentence of at most 60 characters that says what it does;
-  `cover:`, a silent MP4 (H.264) or a still PNG, JPEG or WebP, at most 3 MB; with a video also
-  `cover-still:`, its first picture. FORMAT.md, "The card". Only made-up data in them: the privacy
-  check can't read pictures, so ask the author to look at the cover before it goes out.
-
+- **The card** (optional): `cover:`, `cover-still:` and `card:`, a picture or short video and one
+  sentence. Leave them out here: the author picks them in step 8.
 - **What it does**: surface by surface. Then read the text against each example: everything the
   text names is in the example, and nothing prominent in the example is missing from the text.
 - **Look** (visual surfaces only): layout, palette, type, motion, and what to ignore.
@@ -381,6 +378,11 @@ from IDEA.md or belongs in the work folder.
 Where you can't run it, or it stops at a finding that stays, do the same by hand: list every file in the idea folder, and search the
 text files, reports included, for absolute paths (`/Users/`, `/home/`, `C:\Users\`), email
 addresses and keys.
+
+**The card.** Before the receipt, make up to three pictures and a sentence for the idea's card and let
+the author pick on a page on their computer, or by number: follow `CARD.md` next to this skill
+(https://buildfrom.dev/skill/CARD.md). It's part of the receipt, no stop of its own. The receipt names the
+picture and the sentence.
 
 Then list for the author exactly the files that go out, and say that the work folder isn't
 published.
