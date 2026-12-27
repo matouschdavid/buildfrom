@@ -6,6 +6,7 @@ import { join, resolve, dirname, relative } from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { parse, check, surfaceOf, publishedFiles } from "./tools/idea.mjs";
+import { isVideo } from "./tools/cover.mjs";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 
@@ -66,6 +67,8 @@ export function compose(md, { dir, hash, show, answers }) {
   if (meta.sample) files.push(`- **Sample data**: \`${at(meta.sample)}\`${existsSync(join(dir, "files/sample.schema.json")) ? ` (schema: \`${at("files/sample.schema.json")}\`)` : ""}.${meta["sample-now"] ? ` It describes the moment ${meta["sample-now"]}. Whenever the build loads it, shift every timestamp in it by (now − ${meta["sample-now"]}), so it looks current and ages read as in the examples.` : ""} Build against it first, before any real source.${extendsList.length ? ` It holds only what this idea adds, for the same made-up data as the sample of what it extends: load that sample first${answers?.cores?.some((x) => x.sample) ? ` (${answers.cores.filter((x) => x.sample).map((x) => `\`${x.sample}\``).join(", ")})` : ""}, then this one.` : ""}`);
   if (meta.assets?.length) files.push(`- **Assets** to ship with the build (don't download replacements):\n${meta.assets.map((a) => `  - \`${at(a.key)}\`: ${a.value}`).join("\n")}`);
   if (surfaces.length) files.push(`- **Examples**, one per surface (every place a user meets the software), taken on the sample. Look at every one before building the first surface; unless the user wants something else, match them. "Look" says what to ignore in them.\n${surfaces.map((s) => `  - surface \`${s.id}\` (${s.kind}): \`${at(s.file)}\`: ${s.caption}${s.option ? ` [option: ${s.option}]` : ""}`).join("\n")}`);
+  const also = [...surfaces.map((s) => s.file), ...(meta.assets ?? []).map((a) => a.key)].map((f) => join(f ?? "")); // a cover that is an example too is one to match
+  if (meta.cover && !also.includes(join(meta.cover))) files.push(`- **Cover**: \`${at(meta.cover)}\`, the ${isVideo(meta.cover) ? "video" : "picture"} on the idea's card. For people choosing an idea: nothing to build or match, so you don't need to open it.`);
 
   return `# Build your own ${meta.title}
 

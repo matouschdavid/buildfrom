@@ -2,6 +2,7 @@
 import { readFileSync, existsSync, statSync, readdirSync } from "node:fs";
 import { join, relative, resolve, isAbsolute } from "node:path";
 import { pathToFileURL } from "node:url";
+import { isVideo, coverProblem, sentenceProblem } from "./cover.mjs";
 
 export const LEVELS = ["sketch", "whole", "core"];
 export const ORIGINS = ["none", "spike", "prototype", "product"];
@@ -155,8 +156,8 @@ export const publishedFiles = (dir) => sortFiles(dir).files;
 // Publishing helpers, shared by `buildfrom publish` and the hub's browser upload.
 // Files the idea's own fields point at: they always go out with it.
 export function requiredFiles(meta, files) {
-  const refs = ["IDEA.md", meta.sample, "files/sample.schema.json", "files/sample.check.mjs",
-    ...(meta.surfaces ?? []).map((s) => surfaceOf(s).file), ...(meta.assets ?? []).map((a) => a.key)].filter(Boolean).map((r) => r.replace(/^\.\//, ""));
+  const refs = ["IDEA.md", meta.cover, meta["cover-still"], meta.sample, "files/sample.schema.json", "files/sample.check.mjs",
+    ...(meta.surfaces ?? []).map((s) => surfaceOf(s).file), ...(meta.assets ?? []).map((a) => a.key)].filter((r) => r && typeof r === "string").map((r) => r.replace(/^\.\//, ""));
   return new Set(files.filter((f) => refs.some((r) => f === r || (r.endsWith("/") ? f.startsWith(r) : f.startsWith(r + "/")))));
 }
 export const isNewer = (a, b) => { const [x, y] = [a, b].map((v) => v.split(".").map(Number)); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
@@ -204,7 +205,7 @@ export function lostCharacters(text) {
 
 // What an idea should still fix, as strings: it passes without these, but readers see "not declared".
 export function warnings(meta, body = "") {
-  const lost = lostCharacters([meta.title, meta.summary].filter(Boolean).join("\n") + "\n" + body);
+  const lost = lostCharacters([meta.title, meta.summary, meta.card].filter(Boolean).join("\n") + "\n" + body);
   const encoding = lost.length ? [`text: "?" where a character may have been lost when a file was saved (${lost.slice(0, 2).map((l) => `"${l.text}"`).join(", ")}${lost.length > 2 ? `, ${lost.length - 2} more` : ""}): save the idea's files as UTF-8 and write the characters again`] : [];
   const out = [...encoding];
   if (meta.level === "whole" || meta.level === "core") return out; // check() fails the rest instead
@@ -224,7 +225,8 @@ export async function check(dir, { runSampleCheck = true } = {}) {
   if (broken.length) errors.push(...broken.map((f) => `${f}: not UTF-8 text. Save it as UTF-8 (on Windows, PowerShell's Set-Content and Out-File may save it in another encoding)`));
   if (broken.includes("IDEA.md")) return errors;
   let meta, body;
-  try { ({ meta, body } = parse(readFileSync(ideaPath, "utf8"))); } catch (e) { return [`IDEA.md: ${e.message}`]; }
+  const md = readFileSync(ideaPath, "utf8");
+  try { ({ meta, body } = parse(md)); } catch (e) { return [`IDEA.md: ${e.message}`]; }
 
   for (const k of REQUIRED_META) if (meta[k] == null || meta[k] === "") errors.push(`frontmatter: missing ${k}`);
   if (meta.spec && !SPECS.includes(meta.spec)) errors.push(`frontmatter: spec is ${meta.spec}, expected ${SPECS[0]}`);
@@ -297,6 +299,20 @@ export async function check(dir, { runSampleCheck = true } = {}) {
     else if (!existsSync(join(dir, a.key))) errors.push(`asset ${a.key}: file missing`);
     if (!a.value) errors.push(`asset ${a.key}: needs its licence`);
   }
+
+  for (const k of ["cover", "cover-still", "card"]) if (Array.isArray(meta[k])) errors.push(`frontmatter: ${k} needs one value on its own line; leave it out when there is none`);
+  const one = (k) => (typeof meta[k] === "string" ? meta[k] : null), cover = one("cover"), still = one("cover-still");
+  for (const [k, path] of [["cover", cover], ["cover-still", still]]) {
+    if (!path) continue;
+    if (!inside(path)) errors.push(`${k}: ${path} is outside the idea`);
+    else if (!existsSync(join(dir, path)) || !statSync(join(dir, path)).isFile()) errors.push(`${k}: ${path} is missing. Add the file, or leave ${k} out`);
+    else if (neverPublished(path.replace(/^\.\//, ""))) errors.push(`${k}: ${path} is never published (${neverPublished(path.replace(/^\.\//, ""))}). Move it, for example to files/`);
+    else { const wrong = coverProblem(path, readFileSync(join(dir, path)), { still: k === "cover-still" }); if (wrong) errors.push(`${k}: ${wrong}`); }
+  }
+  if (cover && isVideo(cover) && !still) errors.push(`cover: a video needs a still picture for the moment before it plays. Name one: cover-still: ${cover.replace(/\.mp4$/i, ".png")}`);
+  if (still && !(cover && isVideo(cover))) errors.push("cover-still: only goes with a video as cover. For a picture, write cover: alone");
+  if (/^card:.*\s#\S/m.test(md.slice(0, md.length - body.length))) errors.push('card: the sentence is cut off at " #", which starts a comment. Write it without the #');
+  if (one("card")) { const wrong = sentenceProblem(one("card")); if (wrong) errors.push(wrong); }
 
   if (meta.sample && !inside(meta.sample)) errors.push(`sample ${meta.sample}: outside the idea`);
   else if (meta.sample) {

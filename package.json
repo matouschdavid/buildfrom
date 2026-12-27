@@ -1,6 +1,6 @@
 {
   "name": "buildfrom",
-  "version": "0.6.22",
+  "version": "0.6.23",
   "description": "Build your own version of someone's software from their idea on buildfrom.dev, with your coding agent. Distill and publish yours.",
   "keywords": [
     "spec",
@@ -22,6 +22,7 @@
     "cli/",
     "compose.mjs",
     "tools/idea.mjs",
+    "tools/cover.mjs",
     "tools/publish.mjs",
     "tools/schema-from-sample.mjs",
     "skills/distill-idea/",
