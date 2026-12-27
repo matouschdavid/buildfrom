@@ -28,7 +28,7 @@ function distillIn(home) {
   const env = { HOME: home, USERPROFILE: home, PATH: "/usr/bin:/bin", XDG_CONFIG_HOME: join(home, ".config") };
   return spawnSync(process.execPath, [join(ROOT, "bin", "buildfrom.mjs"), "distill", "--no-start"], { env, encoding: "utf8" });
 }
-const shipped = () => ({ "SKILL.md": readFileSync(join(ROOT, "skills", "distill-idea", "SKILL.md")), "PARTS.md": readFileSync(join(ROOT, "skills", "distill-idea", "PARTS.md")), "FORMAT.md": readFileSync(join(ROOT, "FORMAT.md")) });
+const shipped = () => ({ "SKILL.md": readFileSync(join(ROOT, "skills", "distill-idea", "SKILL.md")), "PARTS.md": readFileSync(join(ROOT, "skills", "distill-idea", "PARTS.md")), "CARD.md": readFileSync(join(ROOT, "skills", "distill-idea", "CARD.md")), "FORMAT.md": readFileSync(join(ROOT, "FORMAT.md")) });
 
 test("distill installs the skill where most agents look, and for Claude Code only where it's set up", () => {
   const home = mkdtempSync(join(tmpdir(), "home-"));
