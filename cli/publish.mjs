@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdtemp
 import { join, resolve, relative, dirname, basename } from "node:path";
 import { tmpdir } from "node:os";
 import { parse, check, warnings, sortFiles, requiredFiles, isNewer, nextVersion, setField, setChanges } from "../tools/idea.mjs";
+import { coverNote } from "../tools/cover.mjs";
 import { privacyFindings } from "../tools/publish.mjs";
 import { api, HubError } from "./hub.mjs";
 import { authorVerified } from "./get.mjs";
@@ -95,6 +96,8 @@ export async function publish(hub, dirArg, flags = {}) {
   list("Goes out:", [...chosen].sort());
   list("Left out:", [...left, ...notChosen].map((l) => `${l.path} ${c.dim(`(${l.why})`)}`));
   list("Possibly private:", [...byFile].flatMap(([file, hits]) => [...hits.slice(0, 8), ...(hits.length > 8 ? [`${file}: … and ${hits.length - 8} more`] : [])]));
+  const cover = coverNote(meta, [...chosen]);
+  if (cover) list("Cover:", [cover]);
   console.log("");
 
   // Private-looking strings: per file, publish anyway / leave it out / stop.

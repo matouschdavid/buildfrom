@@ -65,6 +65,7 @@ done.
 <author>/<name>/files/sample.schema.json   optional: JSON Schema, when the sample is JSON
 <author>/<name>/files/sample.check.mjs     optional: recomputes the contract's rules on the sample
 <author>/<name>/files/assets/*             optional: files the build needs and can't download, each licensed
+<author>/<name>/files/cover.*              optional: the card's cover, and a video's still picture (see The card)
 <author>/<name>/rebuilds/*                 verification reports (not part of the published hash)
 ```
 
@@ -107,6 +108,9 @@ surfaces:                         # one per surface: <id>: <kind> — <example> 
   - note: command — examples/note.txt — `standup` on the sample repository, the default output
   - week: command — examples/week.txt — `standup --week`, grouped by day
   - post: message — examples/post.png — the note as posted in Slack [option: slack]
+cover: files/cover.mp4            # optional: what the idea's card shows, a silent video or a picture
+cover-still: files/cover.png      # with a video: the picture shown before it plays
+card: Yesterday's work as three lines for standup.   # optional: the card's one sentence, at most 60 characters
 verified: 1.0.0, 2026-11-28, whole, acceptance 14/14, 1 rebuild   # only after verification, left out until then; a part adds ", on author/core@version"
 changes: Adds the weekly view and a Slack option   # optional: what this version changed, one line
 ---
@@ -140,6 +144,21 @@ of the format's tools.
 `kind` stays free text: it is what people read on a card. A hub works out the rest itself from
 the idea: level, origin, whether it is verified, whether it has screens, which services it needs
 (`connects-to`) and which hardware (`hardware`).
+
+### The card
+
+What people see of an idea in a list, before they open it. All three fields are optional: without
+a cover a hub shows the first screenshot, else the title; without a sentence, a shortened summary.
+
+- **cover**: one file, at most 3 MB. A silent MP4 (H.264, 8-bit 4:2:0, no sound track), best 5 to 10
+  seconds long, or a still PNG, JPEG or WebP. Never a GIF, HTML or SVG.
+- **cover-still**: a still PNG, JPEG or WebP, at most 3 MB. A video needs one: it shows before the
+  video plays, to people who asked for less motion, and in link previews.
+- **card**: one sentence that says what the software does, at most 60 characters. A space and `#`
+  start a comment, so write "issue 12", not "issue #12".
+
+They are for people choosing an idea, not part of what a build has to match. The privacy check
+can't read pictures or videos, so the author looks at the cover before it goes out.
 
 ### Hardware
 
