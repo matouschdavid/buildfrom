@@ -78,9 +78,8 @@ is only for an explicit request.
 ## 0. Scope, level and origin
 
 First tell the author in one line what they're in for: for a small whole idea roughly 45
-minutes with the test, which uses a few helper agents, or 20 without it (recommended, but their
-choice in step 7), plus the time questions and approvals wait for them; more for a core plus parts,
-since each part is tested on its own; a sketch is much shorter.
+minutes with the test, which uses a few helper agents, or 20 without it, plus the time questions
+and approvals wait for them; more for a core plus parts; a sketch is much shorter.
 
 Decide with the author, before reading deeply:
 
@@ -111,8 +110,8 @@ For a `core`, everything below applies to the core only.
 
 ### A core plus parts
 
-When the project gets parts, or this idea is one, read `PARTS.md` next to this skill before you choose the core or write the part: how to
-choose the core, what a part's idea holds, and how to test a part (where the skill came without it:
+When the project gets parts, or this idea is one, read `PARTS.md` next to this skill before you
+choose the core or write the part (where the skill came without it:
 the buildfrom connector's `how_to_write_idea` with `part: parts`, or https://buildfrom.dev/skill/PARTS.md).
 
 ## 1. Inventory from the code
@@ -125,8 +124,7 @@ the file and line it came from.
    Find them in the code (route tables, command parsers, message templates), not in the README.
    Give each an id and a kind. Each will need an example (step 5).
 2. **The contract.** Inputs from outside and what each field means; data exchanged between parts
-   (documents, tables, events); commands, flags, endpoints; file formats. Their real shapes come
-   from the code that builds them.
+   (documents, tables, events); commands, flags, endpoints; file formats.
 3. **Rules and numbers.** Every threshold, weight, duration, limit, interval, ordering and
    priority, with the constant's exact value. Compute sums (a round length, a total) rather than
    estimating. Prose numbers in the idea come from this list, never from memory.
@@ -224,6 +222,8 @@ inventory, not the README:
   (a sketch that skipped it: suggest them now, and the platform line, as step 2 describes).
 - **Platform**: needs, not devices, and the `platform` param, as the start of FORMAT.md says. A feature
   that not every device can have (tilt) becomes an option or gets a fallback.
+- **Tried on**: `tried-on: [a Mac]`, what the author ran the original on. It limits nothing: the
+  text still leaves the platform open. Nothing built: leave it out.
 - **What it needs**: always write `connects-to` and `secrets`, at every level, as `[]` when there
   are none. Left out, readers see "not declared" and can't tell it from none. Write `hardware` only
   when the build needs a device, with the kinds and details FORMAT.md asks for: people search for
@@ -330,11 +330,12 @@ approval, say what and why before you start it, and carry on with whatever doesn
    is accepted on purpose (Known gaps, Make it yours). Bump the version and repeat into a new
    trial folder. Stop when acceptance passes and the surfaces match, or after three rounds.
 6. Write `verified: <version>, <date>, <whole|core>, acceptance <passed>/<total>, <rounds>
-   rebuilds` and keep each round's two reports, `GUESSES.md` and the score as `SCORE.md`, in
-   `rebuilds/round-<n>/`. Everything else from the rounds stays in the work folder.
+   rebuilds`, add what the rebuild ran on to `tried-on` (`[a Mac, a browser]`), and keep each
+   round's two reports, `GUESSES.md` and the score as `SCORE.md`, in `rebuilds/round-<n>/`.
+   Everything else from the rounds stays in the work folder.
 
-**Verifying a part** proves the part works on exactly the core version in its `extends:`. Its rounds
-start from a build of that core: follow "Verifying a part" in `PARTS.md`.
+**Verifying a part**: its rounds start from a build of the core version in its `extends:`.
+Follow "Verifying a part" in `PARTS.md`.
 
 **In a chat app without subagents** (the Claude app, ChatGPT, any agent that can't start a fresh
 one), new chats are the fresh agents and the author carries the files between them. Don't rebuild
