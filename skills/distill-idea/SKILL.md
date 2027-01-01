@@ -28,8 +28,8 @@ running software; use docs for intent; ask the author only what code can't tell.
 
 **Written in English.** Everyone browsing the hub should be able to read the idea, so write it in
 English whatever language the author chats in: `IDEA.md` with its frontmatter, the descriptions of
-the examples, the acceptance statements. Tell the author so in one line, in their language; if they
-explicitly want another one, use that. The software keeps its own language: leave its screens,
+the examples, the acceptance statements. Tell the author so in one line; if they want another one, use
+that. The software keeps its own language: leave its screens,
 output and sample data as they are, quote its texts as it shows them, and say in `## What it does`
 which language it uses. Translating a published idea means publishing a new version of it.
 
@@ -73,7 +73,7 @@ Save every file as UTF-8. Give the author the files to download and the folder t
 `files/`); working files go into `<name>.work/` beside that folder, not in it. Step 7 then runs in new chats the author starts (see "In a chat app without subagents").
 
 **Nothing is published unless the author asks.** The skill ends with files and a report; step 9
-publishes to a buildfrom hub only on the author's explicit request.
+is only for an explicit request.
 
 ## 0. Scope, level and origin
 
@@ -111,8 +111,7 @@ For a `core`, everything below applies to the core only.
 
 ### A core plus parts
 
-A big project is one `core` idea plus part ideas that extend it. When the project gets parts, or this
-idea is one, read `PARTS.md` next to this skill before you choose the core or write the part: how to
+When the project gets parts, or this idea is one, read `PARTS.md` next to this skill before you choose the core or write the part: how to
 choose the core, what a part's idea holds, and how to test a part (where the skill came without it:
 the buildfrom connector's `how_to_write_idea` with `part: parts`, or https://buildfrom.dev/skill/PARTS.md).
 
@@ -140,8 +139,9 @@ the file and line it came from.
 7. **Hardware.** Every device the code talks to beyond an ordinary computer: serial ports and
    USB, GPIO and I2C, Bluetooth, a printer's API (Klipper's Moonraker, OctoPrint), G-code, MQTT
    topics of smart-home devices, a GPU it needs. For each: the device, the protocol or firmware,
-   the commands and settings it sends and what it reads back. The phone, tablet or computer it runs
-   on is its platform, not hardware: list what the code uses of it (touch, pen, motion sensor, sound).
+   the commands and settings it sends and what it reads back. The ordinary phone, tablet or computer
+   it runs on is its platform, and hardware only when it works on nothing else: list what the code uses
+   of it (touch, pen, motion sensor, sound).
 8. **Shortcuts** (spikes and prototypes): hard-coded data, missing auth, swallowed errors,
    missing tests, anything that only works on the author's machine.
 
@@ -257,8 +257,8 @@ Skip for a sketch.
 **Offer the test, with its cost.** A fresh agent rebuilds the idea from its text alone and a second
 one scores the result: about 30 minutes for a small idea, without the author, and at least three
 helper agents, which use the author's plan or tokens (in a chat app: two new chats the author
-starts). Recommend it: it finds what the idea forgets to say, and readers see the score. Say what
-happens without it: the idea can be published all the same, labelled **Not tested yet**, and the
+starts). Recommend it: it finds what the idea forgets to say, and readers see the score. Without it the
+idea can be published all the same, labelled **Not tested yet**, and the
 test can follow in a later version. Put this and the approvals below into one message with two
 answers, "Test it" and "Publish without the test".
 
@@ -284,7 +284,7 @@ paths, ports and commands, and ask for one OK to all of it:
 An OK in the chat may not cover your agent's own permission prompts. While the author is still
 there, do each kind of action once in a small way (create the first trial folder, start and stop a
 server, take a screenshot, start a helper agent that writes a file there), so those prompts come
-now. Ask only for what's on the list, never to switch approvals off. If something later needs a new
+now. Never ask to switch approvals off. If something later needs a new
 approval, say what and why before you start it, and carry on with whatever doesn't depend on it.
 
 1. **Dry run (cheap).** A fresh agent reads the composed prompt (`npx buildfrom prompt <idea>`),
@@ -301,7 +301,8 @@ approval, say what and why before you start it, and carry on with whatever doesn
    Build in <empty trial folder>; write nothing outside it. New project, not an existing codebase.
    The user's answers (you can't ask, also where the prompt says to: decide yourself and log it in
    GUESSES.md): <one line per param, using the sample's values; platform: another one than the
-   original's if the idea lets builders choose and this computer can run it, often a browser>;
+   original's if the idea lets builders choose and this computer can run it, often a browser; a
+   part: its core's>;
    options: <the author's choice>; hosting local only; your plan for work inside the folder is
    approved, and nothing outside it: no installs, no network, no accounts.
    Scope: <the whole idea | the core only | the part, added to the core build in <its folder>>,
@@ -322,7 +323,8 @@ approval, say what and why before you start it, and carry on with whatever doesn
 4. **Score with a second fresh agent** that didn't build it: give it `## Acceptance`, the
    rebuild's examples and test output, and the original examples. Ask for pass / fail / can't
    tell per statement with one line of evidence, a per-surface comparison, and the idea's own
-   defects. Its report gets published too, so give it the brief's rule on paths. Don't score it
+   defects. If it runs on another platform than the original, say so: what the idea lets differ there is
+   no failure. Its report gets published too, so give it the brief's rule on paths. Don't score it
    yourself: you know what the idea meant.
 5. **Fold back.** Each failed statement, low-confidence guess and conflict goes into the idea or
    is accepted on purpose (Known gaps, Make it yours). Bump the version and repeat into a new
@@ -411,12 +413,13 @@ changes. Pick the way that fits where you run:
   (https://buildfrom.dev/publish), which shows the same review first.
 - **A terminal**, below.
 
-From a terminal, once the author has seen the dry run from step 8, tell them to run `npx buildfrom publish <idea>` in their terminal (or with `!` in
-Claude Code). From a chat app, the author saves the files into that folder on their computer
-and runs `npx buildfrom publish` in a terminal opened there. It needs Node (the LTS version from
-nodejs.org). On Windows, if PowerShell says running scripts is disabled, use
-`npx.cmd buildfrom publish`; no security setting needs changing. It signs them in through the browser if needed and asks about the version, optional
-files and anything private-looking. Don't answer its questions for them with `--yes`.
+From a terminal, run step 8's dry run again and show the author its files and findings. Then have
+them run `npx buildfrom publish <idea>` in their terminal (or with `!` in Claude Code). From a chat
+app, the author saves the files into that folder on their computer and runs `npx buildfrom publish`
+in a terminal opened there. It needs Node (the LTS version from nodejs.org). On Windows, if
+PowerShell says running scripts is disabled, use `npx.cmd buildfrom publish`; no security setting
+needs changing. It signs them in if needed and asks about the version, optional files and anything
+private-looking. Don't answer its questions for them with `--yes`.
 
 - Fix privacy findings in the idea rather than publishing them anyway, unless the author confirms
   one is fine (a licence naming its author). `distill-notes.md` is never published.
