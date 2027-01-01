@@ -120,6 +120,7 @@ surfaces:                         # one per surface: <id>: <kind> — <example> 
 cover: files/cover.mp4            # optional: what the idea's card shows, a silent video or a picture
 cover-still: files/cover.png      # with a video: the picture shown before it plays
 card: Yesterday's work as three lines for standup.   # optional: the card's one sentence, at most 60 characters
+tried-on: [a Mac, a browser]      # optional: where the author tried it, never a limit (see Where it was tried)
 verified: 1.0.0, 2026-11-28, whole, acceptance 14/14, 1 rebuild   # only after verification, left out until then; a part adds ", on author/core@version"
 changes: Adds the weekly view and a Slack option   # optional: what this version changed, one line
 ---
@@ -130,7 +131,7 @@ Required for every level: `spec`, `id`, `version`, `title`, `summary`, `author`,
 `connects-to` and `secrets` (`[]` when none), plus `sample` when the software reads data. A
 sketch should write `connects-to` and `secrets` too: left out, a hub shows them as not declared,
 and the checker warns. An idea that needs a device must declare it under `hardware`; left out, it
-means the build needs none, so there is no need to write `hardware: []`. An `idea/0.5` idea is still valid
+means the build needs none. An `idea/0.5` idea is still valid
 without `form`, `topics` and `audience`.
 
 ### Finding an idea
@@ -169,13 +170,18 @@ a cover a hub shows the first screenshot, else the title; without a sentence, a 
 They are for people choosing an idea, not part of what a build has to match. The privacy check
 can't read pictures or videos, so the author looks at the cover before it goes out.
 
+### Where it was tried
+
+`tried-on` lists where the author ran it: the original's platform, then each scored rebuild's, each
+once, in words anyone knows: `an iPad`, `Android`, `a browser`. It records what happened and limits
+nothing: the builder still chooses.
+
 ### Hardware
 
 `hardware` lists every device a build needs the user to own or plug in, beyond the ordinary
 computer, phone or tablet it runs on: a 3D printer, a sensor on a USB cable, a microcontroller, a
-Raspberry Pi, a GPU. A phone or tablet is hardware only when the idea works on nothing else, or when the software runs elsewhere and
-talks to it. An idea that needs a device must declare it; left out, the field means none. Each line
-is a kind from a fixed list, so a hub can filter on it, and free text that people and search read:
+Raspberry Pi, a GPU. A phone or tablet is hardware only when the idea works on nothing else, or when
+the software runs elsewhere and talks to it. Each line is a kind from a fixed list, so a hub can filter on it, and free text that people and search read:
 
 ```yaml
 hardware:

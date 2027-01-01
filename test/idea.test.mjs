@@ -128,3 +128,14 @@ test("verified: takes only a scored rebuild; an idea without the line passes", a
   for (const claim of ["not tested yet", "false", "1.0.0", "1.0.0, 2026-12-13, whole, 1 rebuild", "1.0.0, 2026-12-13, whole, acceptance not scored, 1 rebuild", "[1.0.0, 2026-12-13, whole, acceptance 9/9, 1 rebuild]"])
     assert.equal(await about(`verified: ${claim}\n`), 1, claim);
 });
+
+// The hub writes "The author tried it on an iPad and in a browser." from it (twig #210).
+test("tried-on takes names of devices or systems, and only for software that ran", async () => {
+  const about = async (line, edit = (md) => md) => (await errorsOf(edit(sketch("idea/0.6", `form: [cli]\ntopics: [home]\naudience: [personal]\n${line}`)))).filter((e) => /tried-on/.test(e));
+  const built = (md) => md.replace("origin: none", "origin: prototype");
+  assert.deepEqual(await about("tried-on: [an iPad, Android, a browser]\n", built), []);
+  for (const wrong of ["tried-on: an iPad\n", "tried-on:\n  - iPad: the original\n", "tried-on: [on an iPad]\n", "tried-on: [only a Mac]\n", "tried-on: [a Mac, a mac]\n", "tried-on: [a Mac with the newest system and a very large screen]\n", "tried-on: [a, b, c, d, e, f, g]\n"])
+    assert.equal((await about(wrong, built)).length, 1, wrong);
+  assert.match((await about("tried-on: [a Mac]\n")).join(), /no original and no scored rebuild/);
+  assert.deepEqual(await about("tried-on: [a browser]\nverified: 0.1.0, 2026-12-13, whole, acceptance 9/9, 1 rebuild\n"), []);
+});

@@ -293,6 +293,16 @@ export async function check(dir, { runSampleCheck = true } = {}) {
     if (!h.text) errors.push(`hardware ${h.kind}: say what it is (the device, what the build talks to, the models it was tried on)`);
     if (h.option && !options.has(h.option)) errors.push(`hardware ${h.kind}: unknown option ${h.option}`);
   }
+  const tried = meta["tried-on"];
+  if (tried !== undefined) {
+    if (!Array.isArray(tried) || tried.some((t) => typeof t !== "string")) errors.push("frontmatter: tried-on is a list on one line, such as tried-on: [an iPad, a browser]; leave it out when it wasn't tried");
+    else {
+      if (tried.length > 6) errors.push(`frontmatter: tried-on takes at most 6 values, got ${tried.length}`);
+      for (const t of tried) if (t.length > 40 || /^(on|in|only|tried)\b/i.test(t)) errors.push(`frontmatter: tried-on "${t}": only the name of a device or system, at most 40 characters, such as an iPad, Android or a browser`);
+      if (new Set(tried.map((t) => t.toLowerCase())).size < tried.length) errors.push("frontmatter: tried-on lists a value twice");
+      if (tried.length && meta.origin === "none" && !meta.verified) errors.push("frontmatter: tried-on is for software that ran, and this idea has no original and no scored rebuild. Leave it out");
+    }
+  }
   for (const a of meta.actions ?? []) for (const t of a.value.matchAll(/\[option:\s*([\w-]+)\]/g)) if (!options.has(t[1])) errors.push(`action: unknown option ${t[1]}`);
 
   if (found.includes("Acceptance")) {
