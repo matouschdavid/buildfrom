@@ -7,10 +7,33 @@ import { tmpdir } from "node:os";
 import { parse, check, warnings, sortFiles, requiredFiles, isNewer, nextVersion, setField, setChanges } from "../tools/idea.mjs";
 import { coverNote } from "../tools/cover.mjs";
 import { privacyFindings } from "../tools/publish.mjs";
-import { api, HubError } from "./hub.mjs";
+import { api, send, HubError } from "./hub.mjs";
 import { authorVerified } from "./get.mjs";
 import { signedIn } from "./login.mjs";
-import { confirm, choose, text, c, close, state } from "./ask.mjs";
+import { confirm, choose, text, c, close, state, live, draw } from "./ask.mjs";
+
+// Sends the files and waits for the hub's checks, saying where it is: how much has gone out, then how long the hub takes.
+async function sendFiles(hub, token, dir, files) {
+  const entries = files.map((f) => JSON.stringify({ path: f, data: readFileSync(join(dir, f)).toString("base64") }));
+  const body = Buffer.from(`{"files":[${entries.join(",")}]}`);
+  let end = '{"files":['.length - 1;
+  const ends = entries.map((e) => (end += Buffer.byteLength(e) + 1)); // where each file is through
+  const count = `${files.length} file${files.length === 1 ? "" : "s"}`, host = new URL(hub).host;
+  let timer;
+  const checking = () => {
+    if (!live()) return console.log(`  Sent. ${host} checks the idea.`);
+    const since = Date.now(), show = () => draw(`  ${count} sent. ${host} checks the idea: ${Math.round((Date.now() - since) / 1000)} s`);
+    show(); timer = setInterval(show, 1000);
+  };
+  const onSent = (bytes) => {
+    const full = Math.floor((bytes / body.length) * 24);
+    if (live()) draw(`  Sending ${"█".repeat(full)}${"░".repeat(24 - full)} ${ends.filter((e) => e <= bytes).length} of ${count} · ${Math.floor((bytes / body.length) * 100)} %`);
+    if (bytes === body.length) checking();
+  };
+  if (live()) onSent(0); else console.log(`  Sending ${count} to ${host}.`);
+  try { return await send(hub, "/api/publish", { token, body, onSent }); }
+  finally { clearInterval(timer); if (live()) draw(); }
+}
 
 // Idea folders at or below dir (three levels deep), skipping dependencies and dotfolders.
 function findIdeas(dir, depth = 3) {
@@ -137,9 +160,8 @@ export async function publish(hub, dirArg, flags = {}) {
   if (!(await confirm("Publish? A published version never changes.", true))) { close(); return null; }
   close();
 
-  const res = await api(hub, "/api/publish", { method: "POST", token: me.token, body: { files: files.map((f) => ({ path: f, data: readFileSync(join(dir, f)).toString("base64") })) } });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new HubError(`Not published (${res.status}): ${data.error ?? res.statusText}${(data.errors ?? []).map((e) => `\n- ${e}`).join("")}`);
+  const { status, data } = await sendFiles(hub, me.token, dir, files);
+  if (status !== 201) throw new HubError(`Not published (${status}): ${data.error ?? "the hub gave no reason"}${(data.errors ?? []).map((e) => `\n- ${e}`).join("")}`);
   console.log(`${c.green("✔")} ${data.ref}\n  ${data.url}`);
   return data;
 }

@@ -4,11 +4,13 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { createServer as createTcp } from "node:net";
 import { spawn } from "node:child_process";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { privacyFindings } from "../tools/publish.mjs";
+import { send } from "../cli/hub.mjs";
 
 const BIN = join(dirname(fileURLToPath(import.meta.url)), "..", "bin", "buildfrom.mjs");
 const IDEA = `---
@@ -159,4 +161,69 @@ test("publish asks for a number above one that was taken down, with or without a
     write("IDEA.md", was.replace(/^version: .*$/m, "version: 1.0.2"));
     assert.doesNotMatch((await run("publish", dir, "--dry-run")).out, /taken down/);
   } finally { published = null; used = undefined; write("IDEA.md", was); }
+});
+
+// A hub that hands each publish to onPublish(req, res) and is signed in to already.
+async function publishTo(onPublish, work) {
+  const s = createServer((req, res) => {
+    if (req.url === "/api/me") return res.end(JSON.stringify({ handle: "ana" }));
+    if (req.url !== "/api/publish") { res.statusCode = 404; return res.end("{}"); }
+    onPublish(req, res);
+  });
+  await new Promise((r) => s.listen(0, "127.0.0.1", r));
+  try { return await work(`http://127.0.0.1:${s.address().port}`); } finally { s.closeAllConnections(); s.close(); }
+}
+const bodyOf = async (req) => { const parts = []; for await (const c of req) parts.push(c); return Buffer.concat(parts); };
+
+test("publish into a pipe: every file arrives whole, and the output is plain lines", async () => {
+  const idea = join(top, "big"), big = Buffer.alloc(300_000, "Öl für die Lampe\n");
+  mkdirSync(idea);
+  writeFileSync(join(idea, "IDEA.md"), IDEA.replace("extra.txt", "größe.txt"));
+  writeFileSync(join(idea, "größe.txt"), big);
+  let got;
+  const r = await publishTo(async (req, res) => { got = await bodyOf(req); res.statusCode = 201; res.end(JSON.stringify({ ref: "ana/lamp@0.1.0#1", url: "http://hub/ana/lamp" })); },
+    (url) => new Promise((done) => {
+      const p = spawn(process.execPath, [BIN, "publish", idea, "--yes", "--hub", url], { env: { ...process.env, BUILDFROM_TOKEN: "t" }, stdio: ["ignore", "pipe", "pipe"] });
+      let out = "", err = "";
+      p.stdout.on("data", (d) => { out += d; }); p.stderr.on("data", (d) => { err += d; });
+      p.on("exit", (code) => done({ code, out, err }));
+    }));
+  assert.equal(r.code, 0, r.err + r.out);
+  got = JSON.parse(got);
+  assert.deepEqual(got.files.map((f) => f.path).sort(), ["IDEA.md", "größe.txt"]);
+  assert.ok(Buffer.from(got.files.find((f) => f.path === "größe.txt").data, "base64").equals(big));
+  assert.doesNotMatch(r.out, /[\r\x1b█░]/);
+  assert.match(r.out, /ana\/lamp@0\.1\.0#1/);
+});
+
+test("the progress is what the connection took, not what is waiting to go out", async () => {
+  const body = Buffer.alloc(40 * 1024 * 1024, "x");
+  let sent = 0, reading;
+  const start = new Promise((r) => { reading = r; });
+  const res = await publishTo(async (req, res) => { await start; const n = (await bodyOf(req)).length; res.statusCode = 201; res.end(JSON.stringify({ n })); }, async (url) => {
+    const done = send(url, "/api/publish", { token: "t", body, onSent: (n) => { sent = n; } });
+    await new Promise((r) => setTimeout(r, 500));
+    assert.ok(sent < body.length / 2, `${sent} of ${body.length} while nobody reads`);
+    reading();
+    return done;
+  });
+  assert.deepEqual(res, { status: 201, data: { n: body.length } });
+  assert.equal(sent, body.length);
+});
+
+test("a refusal that comes before everything is sent is shown, not waited out", async () => {
+  const error = JSON.stringify({ error: "a valid token is needed" });
+  const s = createTcp((socket) => { socket.on("error", () => {}); socket.once("data", () => { socket.pause(); socket.write(`HTTP/1.1 401 No\r\nContent-Length: ${error.length}\r\n\r\n${error}`); }); });
+  await new Promise((r) => s.listen(0, "127.0.0.1", r));
+  try {
+    const sending = send(`http://127.0.0.1:${s.address().port}`, "/api/publish", { token: "t", body: Buffer.alloc(40 * 1024 * 1024, "x"), onSent() {} });
+    const res = await Promise.race([sending, new Promise((r) => setTimeout(r, 3000, "still sending").unref())]);
+    assert.deepEqual(res, { status: 401, data: { error: "a valid token is needed" } });
+  } finally { s.close(); }
+});
+
+test("a hub that takes everything and never answers ends the publish", async () => {
+  await publishTo((req) => req.resume(), (url) => assert.rejects(
+    Promise.race([send(url, "/api/publish", { token: "t", body: Buffer.from("{}"), onSent() {}, patience: 200 }), new Promise((r) => setTimeout(r, 3000, "still waiting").unref())]),
+    /Can't reach .*no answer/));
 });

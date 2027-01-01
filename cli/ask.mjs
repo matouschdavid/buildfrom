@@ -18,6 +18,10 @@ export const c = {
   yellow: (s) => (process.stdout.isTTY ? `\x1b[33m${s}\x1b[39m` : s),
 };
 
+// One line that is drawn over, in a terminal only: everything else gets the plain lines its caller prints.
+export const live = () => !!process.stdout.isTTY && process.env.TERM !== "dumb";
+export const draw = (s = "") => process.stdout.write(`\r\x1b[2K${s.slice(0, (process.stdout.columns || 80) - 1).replace(/█+/, c.green)}`);
+
 export async function text(question, def = "") {
   if (!interactive()) return def;
   const a = await line(`? ${question}${def ? c.dim(` (${def})`) : ""} `);
