@@ -14,6 +14,14 @@ follows the existing codebase it builds into. An idea states **requirements** (w
 where secrets live, what must work offline) and may give **hints** (services that fit, pitfalls
 the author hit). It never requires a particular stack.
 
+The platform is the builder's choice too, unless the software is bound to one. An idea names what it
+needs, not the device it was made on: "a screen you can draw on, sound and a motion sensor", not "an
+iPad". `## Running it` lists those needs and says what a build does without each. When the software could
+run on more than one kind of device, a `platform` param asks the builder which, and `form` lists the
+ways it makes sense, not only the original's. The pitch, the summary and the card don't name the
+original's device; a hint may. An idea that works only on one device says so and why in
+`## Running it`, and has no such param.
+
 ## Levels
 
 Not every idea can or should be rebuilt from its description alone. An idea says how much it
@@ -162,10 +170,11 @@ can't read pictures or videos, so the author looks at the cover before it goes o
 
 ### Hardware
 
-`hardware` lists every device a build needs the user to own or plug in, beyond an ordinary
-computer: a 3D printer, a sensor on a USB cable, a microcontroller, a phone to install on, a GPU.
-An idea that needs a device must declare it; left out, the field means none. Each line is a kind from a fixed list, so a hub can filter on it, and free text that people and
-search read:
+`hardware` lists every device a build needs the user to own or plug in, beyond the computer, phone
+or tablet it runs on: a 3D printer, a sensor on a USB cable, a microcontroller, a GPU. A phone or
+tablet is hardware only when the idea works on nothing else, or when the software runs elsewhere and
+talks to it. An idea that needs a device must declare it; left out, the field means none. Each line
+is a kind from a fixed list, so a hub can filter on it, and free text that people and search read:
 
 ```yaml
 hardware:

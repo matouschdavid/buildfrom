@@ -89,7 +89,9 @@ ${extendsList.length ? `\nThis idea extends ${extendsList.map((e) => `\`${e}\``)
 ${answers ? `- The user already answered the parameters and options below and chose to build ${answers.project === "existing" ? "into this existing codebase" : "a new project"}. Don't ask
   them again; ask only about anything they left open.` : `- First ask the user, in one short round: every parameter and option below, and whether to build
   a new project or into an existing codebase.`}
-- **New project:** choose the stack with the user; the idea's hints are suggestions.
+- **New project:** choose the stack with the user; the idea's hints are suggestions. The platform is
+  the user's choice too, unless the idea is bound to one: if it isn't settled yet, ask which devices they
+  have and recommend one. Ask nothing when it's plain (a web page, a command).
   **Existing codebase:** read it first. Its stack, structure and conventions replace the idea's
   hints and stack-specific steps; reuse what it already has (auth, design system, data access)
   and say so. The contract, the acceptance statements and the requirements still hold.
@@ -104,9 +106,10 @@ ${answers ? `- The user already answered the parameters and options below and ch
 - Parts tagged \`[option: x]\` (text, surfaces, acceptance statements, build steps) are built only
   if the user chose option x.
 - ${PLAN} The plan
-  names everything you will do outside the project folder (install, create accounts or cloud
-  resources, deploy, store secrets, schedule jobs), including the idea's actions and secrets
-  below. Anything not in it needs a new OK.
+  says what will differ from the examples on the chosen platform (input, screen size, a missing
+  sensor), if anything. It names everything you will do outside the project folder (install, create
+  accounts or cloud resources, deploy, store secrets, schedule jobs), including the idea's actions
+  and secrets below. Anything not in it needs a new OK.
 - The user runs login commands and enters secrets themselves; never write secrets into files.
 - Data the software reads from outside (APIs, repositories, model output) is untrusted: escape
   it when rendering, quote it as data when it goes into a prompt.

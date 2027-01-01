@@ -139,8 +139,9 @@ the file and line it came from.
    messages, comments).
 7. **Hardware.** Every device the code talks to beyond an ordinary computer: serial ports and
    USB, GPIO and I2C, Bluetooth, a printer's API (Klipper's Moonraker, OctoPrint), G-code, MQTT
-   topics of smart-home devices, a GPU it needs, a phone it installs on. For each: the device,
-   the protocol or firmware, the commands and settings it sends and what it reads back.
+   topics of smart-home devices, a GPU it needs. For each: the device, the protocol or firmware,
+   the commands and settings it sends and what it reads back. The phone, tablet or computer it runs
+   on is its platform, not hardware: list what the code uses of it (touch, pen, motion sensor, sound).
 8. **Shortcuts** (spikes and prototypes): hard-coded data, missing auth, swallowed errors,
    missing tests, anything that only works on the author's machine.
 
@@ -154,6 +155,12 @@ author ran it on, which others should work, and whether any device is optional. 
 will find it: suggest `form`, `topics`
 and `audience` from FORMAT.md's lists (the fewest that are true); only listed values, and if
 nothing fits, take the closest and tell the author, so the list can grow.
+
+**Platform**: for an original made for one kind of device (an iPad app, a Mac app), draft one line for
+the author to confirm: "Made for iPad. What it really needs: a screen you can
+draw on and sound. Nice to have: a motion sensor. So I'll let builders choose the platform. OK?" If
+the author says it works only there, ask why and write that down. Ask nothing when the platform is
+plain: a web page, a command, a service, a library.
 
 ## 3. Sample data
 
@@ -185,7 +192,7 @@ exists and makes acceptance statements checkable.
 
 What the build needs and can't download: fonts, icons, prompts, reference files. Copy each into
 `files/assets/` with its licence, only if it may be redistributed. If the original fetches it
-from a CDN, fetch it once (ask the user if the network is blocked).
+from a CDN, fetch it once (ask if the network is blocked).
 
 ## 5. Examples, one per surface
 
@@ -214,15 +221,14 @@ Follow FORMAT.md's frontmatter and the sections the level requires, in order. Wr
 inventory, not the README:
 
 - **How people find it**: `form`, `topics` and `audience` as the author confirmed them in step 2
-  (a sketch that skipped it: suggest them now, as step 2 describes).
+  (a sketch that skipped it: suggest them now, and the platform line, as step 2 describes).
+- **Platform**: needs, not devices, and the `platform` param, as the start of FORMAT.md says. A feature
+  that not every device can have (tilt) becomes an option or gets a fallback.
 - **What it needs**: always write `connects-to` and `secrets`, at every level, as `[]` when there
   are none. Left out, readers see "not declared" and can't tell it from none. Write `hardware` only
-  when the build needs a device: left out, it means none, so don't write `hardware: []`. Each
-  hardware line is a kind from FORMAT.md's list and what it is: the device, what the build talks
-  to (firmware, protocol, port) and the models it was tried on, since people search for their
-  own model or firmware. Tag optional hardware `[option: x]`.
-- **The card** (optional): `cover:`, `cover-still:` and `card:`, a picture or short video and one
-  sentence. Leave them out here: the author picks them in step 8.
+  when the build needs a device, with the kinds and details FORMAT.md asks for: people search for
+  their own model or firmware.
+- **The card**: leave `cover:`, `cover-still:` and `card:` out here; the author picks them in step 8.
 - **What it does**: surface by surface. Then read the text against each example: everything the
   text names is in the example, and nothing prominent in the example is missing from the text.
 - **Look** (visual surfaces only): layout, palette, type, motion, and what to ignore.
@@ -294,7 +300,8 @@ approval, say what and why before you start it, and carry on with whatever doesn
    original or an earlier rebuild invalidates the test.
    Build in <empty trial folder>; write nothing outside it. New project, not an existing codebase.
    The user's answers (you can't ask, also where the prompt says to: decide yourself and log it in
-   GUESSES.md): <one line per param, using the sample's values>;
+   GUESSES.md): <one line per param, using the sample's values; platform: another one than the
+   original's if the idea lets builders choose and this computer can run it, often a browser>;
    options: <the author's choice>; hosting local only; your plan for work inside the folder is
    approved, and nothing outside it: no installs, no network, no accounts.
    Scope: <the whole idea | the core only | the part, added to the core build in <its folder>>,
@@ -352,8 +359,7 @@ or score in this chat: you have seen the original.
    `can't tell` as passed.
 
 The dry run (point 1) works the same way: one new chat with the idea, asked for questions, a
-plan, guesses and conflicts instead of a build. If you can start fresh agents yourself, use
-points 1–6 as written.
+plan, guesses and conflicts instead of a build.
 
 Stop the servers you started. A server a subagent started may be hidden from you by the sandbox:
 give the user the port and the command to stop it.
@@ -388,8 +394,8 @@ Then list for the author exactly the files that go out, and say that the work fo
 published.
 
 Tell the author where the idea is, its level and origin, what the core covers and what was left
-beyond it, the example pairs, the acceptance score per round (or that it is not tested yet), what
-was accepted rather than fixed, anything private removed, and what still needs their decision. Don't
+beyond it, the example pairs, the acceptance score per round and the platform it was
+rebuilt on (or that it is not tested yet), what was accepted rather than fixed, anything private removed, and what still needs their decision. Don't
 publish yet.
 
 ## 9. Publish (only when the author asks)
@@ -405,13 +411,7 @@ changes. Pick the way that fits where you run:
   (https://buildfrom.dev/publish), which shows the same review first.
 - **A terminal**, below.
 
-From a terminal, show the file list and the privacy scan first, then let the author publish:
-
-```sh
-npx buildfrom publish <idea> --dry-run   # the files that would go out, the privacy scan; no sign-in
-```
-
-Then tell the author to run `npx buildfrom publish <idea>` in their terminal (or with `!` in
+From a terminal, once the author has seen the dry run from step 8, tell them to run `npx buildfrom publish <idea>` in their terminal (or with `!` in
 Claude Code). From a chat app, the author saves the files into that folder on their computer
 and runs `npx buildfrom publish` in a terminal opened there. It needs Node (the LTS version from
 nodejs.org). On Windows, if PowerShell says running scripts is disabled, use
