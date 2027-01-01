@@ -44,10 +44,11 @@ export async function api(hub, path, { method = "GET", token, body } = {}) {
 }
 
 // Posts JSON and calls onSent(bytes) as the connection takes them, which fetch can't tell. Resolves to { status, data }.
-export async function send(hub, path, { token, body, onSent }) {
+export async function send(hub, path, { token, body, onSent, patience = 300e3 }) {
   const url = new URL(hub + path), req = (url.protocol === "https:" ? https : http)(url, {
     method: "POST", headers: { "Content-Type": "application/json", "Content-Length": body.length, Authorization: `Bearer ${token}` },
   });
+  req.setTimeout(patience, () => req.destroy(new Error("no answer"))); // nothing moved for that long
   let over = false;
   const answer = new Promise((done, fail) => { req.on("response", done); req.on("error", fail); }).finally(() => { over = true; });
   answer.catch(() => {});

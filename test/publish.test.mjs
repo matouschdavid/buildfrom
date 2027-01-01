@@ -221,3 +221,9 @@ test("a refusal that comes before everything is sent is shown, not waited out", 
     assert.deepEqual(res, { status: 401, data: { error: "a valid token is needed" } });
   } finally { s.close(); }
 });
+
+test("a hub that takes everything and never answers ends the publish", async () => {
+  await publishTo((req) => req.resume(), (url) => assert.rejects(
+    Promise.race([send(url, "/api/publish", { token: "t", body: Buffer.from("{}"), onSent() {}, patience: 200 }), new Promise((r) => setTimeout(r, 3000, "still waiting").unref())]),
+    /Can't reach .*no answer/));
+});
